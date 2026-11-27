@@ -31,13 +31,21 @@ jobs:
         with:
           gradle-version: "8.10.2"
 
-      # Seurantadomainien estolista (mainokset + haittaohjelmat), noin 80 000 domainia
+      # Estolista: StevenBlack (mainokset + haitalliset) + Hagezi Pro++ (seuranta, analytiikka) + omat lisäykset
       - name: Hae estolista
         run: |
-          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
-            | awk '$1 == "0.0.0.0" && $2 != "0.0.0.0" { print tolower($2) }' \
-            | sort -u > android/app/src/main/assets/blocklist.txt
+          {
+            curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts \
+              | awk '$1 == "0.0.0.0" && $2 != "0.0.0.0" { print tolower($2) }'
+            curl -fsSL https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/pro.plus-onlydomains.txt \
+              | grep -v '^#' | tr '[:upper:]' '[:lower:]'
+            grep -v '^#' android/blocklist-extra.txt
+          } | sed 's/[[:space:]]//g' | grep -E '^[a-z0-9._-]+\.[a-z0-9-]+$' | sort -u > android/app/src/main/assets/blocklist.txt
           wc -l android/app/src/main/assets/blocklist.txt
+          # Varmistus: tunnetut seurantapalvelut löytyvät listalta
+          for d in permutive.app googletagmanager.com doubleclick.net userreport.com; do
+            grep -qx "$d" android/app/src/main/assets/blocklist.txt || { echo "PUUTTUU: $d"; exit 1; }
+          done
 
       - name: Uutiskoosteen osoite
         run: |

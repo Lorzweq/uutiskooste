@@ -19,26 +19,49 @@ import java.util.concurrent.atomic.AtomicReference
  */
 object Privacy {
 
-    private val blocked = AtomicReference<Set<String>>(emptySet())
+    /**
+     * Estolista tallennetaan 64-bittisinä tarkistesummina järjestettyyn taulukkoon:
+     * noin 300 000 domainia vie vain ~2,5 Mt muistia, ja haku on binäärihaku.
+     */
+    private val blocked = AtomicReference(LongArray(0))
+
+    private fun hash(s: String): Long {
+        var x = -3750763034362895579L // FNV-1a 64 offset basis
+        for (c in s) {
+            x = x xor c.code.toLong()
+            x *= 1099511628211L
+        }
+        return x
+    }
 
     /** Ladataan taustasäikeessä sovelluksen käynnistyessä. */
     fun loadBlocklist(context: Context) {
         Thread {
-            val set = HashSet<String>(200_000)
+            var arr = LongArray(400_000)
+            var n = 0
+            fun add(d: String) {
+                if (n == arr.size) arr = arr.copyOf(arr.size * 2)
+                arr[n++] = hash(d)
+            }
             try {
                 context.assets.open("blocklist.txt").bufferedReader().useLines { lines ->
                     lines.forEach { line ->
                         val d = line.trim().lowercase()
-                        if (d.isNotEmpty() && !d.startsWith("#")) set.add(d)
+                        if (d.isNotEmpty() && !d.startsWith("#")) add(d)
                     }
                 }
             } catch (_: Exception) {
                 // Lista puuttuu (esim. paikallinen käännös): käytetään vain varalistaa
             }
-            set.addAll(FALLBACK)
-            blocked.set(set)
+            FALLBACK.forEach { add(it) }
+            val result = arr.copyOf(n)
+            result.sort()
+            blocked.set(result)
         }.start()
     }
+
+    /** Montako domainia estolistalla on (näytetään raportissa). */
+    fun blocklistSize(): Int = blocked.get().size
 
     /** Testitila: käyttäjän väliaikaisesti sallimat palvelimet. Vain muistissa, nollautuu kun sovellus suljetaan. */
     val testAllowed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
@@ -53,13 +76,13 @@ object Privacy {
         return isTracker(host)
     }
 
-    /** Onko palvelin estolistalla (testitilasta riippumatta). */
+    /** Onko palvelin estolistalla (testitilasta riippumatta). Tarkistaa myös yläosat: a.b.example.com -> b.example.com -> example.com */
     fun isTracker(host: String?): Boolean {
         if (host.isNullOrEmpty()) return false
         val list = blocked.get()
         var h = host.lowercase()
         while (true) {
-            if (list.contains(h)) return true
+            if (java.util.Arrays.binarySearch(list, hash(h)) >= 0) return true
             val dot = h.indexOf('.')
             if (dot < 0 || dot == h.length - 1) return false
             h = h.substring(dot + 1)

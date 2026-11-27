@@ -1,0 +1,10 @@
+# Omat lisäykset: Uutiskoosteen raporteissa näkyneet seurantapalvelut, joita yleiset listat eivät kata
+userreport.com
+alma-amr.net
+events.il.fi
+adobedtm.com
+demdex.net
+omtrdc.net
+permutive.app
+permutive.com
+digitalaudience.io

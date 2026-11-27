@@ -47,7 +47,7 @@ Sovellus avaa jutut omaan yksityiseen ikkunaansa: Firefoxia tai muuta selainta e
 - Laitteelle tallennetaan vain luetut linkit ja avaustapa (sivu 999 näyttää ja tyhjentää ne).
 
 **Android-sovellus**
-- Seurantaskriptit ja mainosverkot estetään (noin 80 000 domainin lista, StevenBlack hosts).
+- Seurantaskriptit ja mainosverkot estetään (noin 310 000 domainia: StevenBlack hosts, Hagezi Pro++ ja omat lisäykset `android/blocklist-extra.txt`).
 - Kolmansien osapuolten evästeet estetty. Evästeet ja sivustojen tallennukset pyyhitään aina, kun sovelluksesta poistutaan.
 - Ei lupia sijaintiin, kameraan, mikrofoniin tai yhteystietoihin. Ainoa lupa on internet.
 - Geneerinen user agent ilman puhelimen mallia, eikä sovelluksen nimeä lähetetä (X-Requested-With).

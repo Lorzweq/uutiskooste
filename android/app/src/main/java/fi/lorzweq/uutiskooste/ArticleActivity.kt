@@ -215,6 +215,7 @@ class ArticleActivity : Activity() {
         }
 
         head("ESTETTY SEURANTA (${blocked.size})", GRN)
+        add("estolistalla ${"%,d".format(Privacy.blocklistSize()).replace(',', ' ')} palvelinta\n", DIM)
         if (blocked.isEmpty()) add(if (testing) "esto pois päältä testissä\n" else "ei seurantayrityksiä\n", DIM)
         blocked.forEach { add("✓ $it\n", GRN) }
 
