@@ -3,9 +3,15 @@ package fi.lorzweq.uutiskooste
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.Dialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
+import android.text.style.StyleSpan
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -19,6 +25,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import java.io.ByteArrayInputStream
 
@@ -159,52 +166,113 @@ class ArticleActivity : Activity() {
             .split(";").map { it.substringBefore("=").trim() }.filter { it.isNotEmpty() }
         val blocked = synchronized(blockedHosts) { blockedHosts.toList() }
         val allowed = allowedHosts.entries.sortedByDescending { it.value }
-        val lang = java.util.Locale.getDefault().toLanguageTag()
+        val (trackersAllowed, normal) = allowed.partition { Privacy.isTracker(it.key) }
+        val testing = Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()
+        val clean = cookiesBefore == 0 && !storageBefore
 
-        val msg = buildString {
-            append("MITÄ ${siteHost.uppercase()} SAI\n\n")
-            append("• IP-osoitteesi (näkyy aina, kun sivu avataan)\n")
-            append("• Selain: tavallinen Android-Chrome, ei puhelimen mallia\n")
-            append("  $userAgent\n")
-            append("• Kieli: $lang\n")
-            append("• Evästeet nyt: ${cookieNames.size} kpl\n")
-            cookieNames.take(40).forEach { append("    $it\n      → ${Privacy.explainCookie(it)}\n") }
-            if (cookieNames.size > 40) append("    … ja ${cookieNames.size - 40} muuta\n")
-            append("• Sivuston tallennus laitteella: ${storageBytes / 1024} kt\n\n")
-
-            val (trackersAllowed, normal) = allowed.partition { Privacy.isTracker(it.key) }
-            if (trackersAllowed.isNotEmpty()) {
-                append("⚠ SEURANTA, JOKA PÄÄSI LÄPI TESTISSÄ (${trackersAllowed.size}):\n")
-                trackersAllowed.forEach { append("    ${it.key}  ×${it.value}\n") }
-                append("\n")
-            }
-            append("SIVUN OMAT JA SISÄLTÖPALVELIMET (${normal.size}):\n")
-            append("(kuvat, fontit, videot; kolmansien osapuolten evästeet estetty)\n")
-            normal.take(30).forEach { append("    ${it.key}  ×${it.value}\n") }
-            if (normal.size > 30) append("    … ja ${normal.size - 30} muuta\n")
-
-            append("\nESTETYT SEURANTAPALVELIMET (${blocked.size}):\n")
-            append("(nämä eivät saaneet mitään, vaikka hyväksyisit evästeet)\n")
-            blocked.forEach { append("    $it\n") }
-
-            append("\nKUN SULJET JUTUN\n")
-            append("Kaikki yllä olevat evästeet ja tallennukset pyyhitään.\n")
-            append("Pyyhitty viimeksi: ${Privacy.lastWipe}\n")
-            append("Ennen tämän sivun avausta: evästeitä $cookiesBefore, tallennuksia ${if (storageBefore) "kyllä" else "ei"}\n")
-            when {
-                Privacy.testAllowAll -> append("\nTESTI: KAIKKI ESTOT POIS PÄÄLTÄ\n")
-                Privacy.testAllowed.isNotEmpty() -> append("\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "    $it" } + "\n")
-            }
+        val YEL = Color.YELLOW
+        val CYA = Color.CYAN
+        val GRN = Color.GREEN
+        val RED = Color.rgb(255, 64, 64)
+        val WHT = Color.WHITE
+        val DIM = Color.rgb(140, 140, 140)
+        val t = SpannableStringBuilder()
+        fun add(text: String, color: Int, bold: Boolean = false, size: Float = 1f) {
+            val start = t.length
+            t.append(text)
+            t.setSpan(ForegroundColorSpan(color), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (bold) t.setSpan(StyleSpan(Typeface.BOLD), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (size != 1f) t.setSpan(RelativeSizeSpan(size), start, t.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        val b = AlertDialog.Builder(this).setTitle("Yksityisyysraportti").setMessage(msg)
-            .setPositiveButton("OK", null)
-            .setNeutralButton("Testaa…") { _, _ -> pickTest(blocked) }
-        if (Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()) b.setNegativeButton("Palauta esto") { _, _ ->
+        fun head(text: String, color: Int = YEL) { add("\n$text\n", color, bold = true) }
+        val trackingWords = listOf("mainos", "tunniste", "tallennus", "seuranta", "Analytics", "profiili")
+
+        // Tila
+        when {
+            testing -> add("TESTI: SUOJAUS OSITTAIN POIS\n", YEL, true, 1.1f)
+            clean -> add("PUHDAS: EI VANHOJA EVÄSTEITÄ\n", GRN, true, 1.1f)
+            else -> add("VANHAA DATAA LÖYTYI\n", RED, true, 1.1f)
+        }
+
+        head("MITÄ ${siteHost.uppercase()} SAI")
+        add("IP-osoite        ", WHT); add("näkyy aina\n", DIM)
+        add("Selain           ", WHT); add("Android-Chrome, ei mallia\n", GRN)
+        add("Kieli            ", WHT); add(java.util.Locale.getDefault().toLanguageTag() + "\n", DIM)
+        add("Tallennus        ", WHT); add("${storageBytes / 1024} kt\n", DIM)
+
+        head("EVÄSTEET (${cookieNames.size})")
+        if (cookieNames.isEmpty()) add("ei evästeitä\n", GRN)
+        cookieNames.take(40).forEach { name ->
+            val info = Privacy.explainCookie(name)
+            val tracking = trackingWords.any { info.contains(it, ignoreCase = true) }
+            add(name + "\n", CYA)
+            add("  → $info\n", if (tracking) RED else DIM)
+        }
+
+        if (trackersAllowed.isNotEmpty()) {
+            head("⚠ SEURANTA PÄÄSI LÄPI (${trackersAllowed.size})", RED)
+            trackersAllowed.forEach { add("✗ ${it.key}  ×${it.value}\n", RED) }
+        }
+
+        head("ESTETTY SEURANTA (${blocked.size})", GRN)
+        if (blocked.isEmpty()) add(if (testing) "esto pois päältä testissä\n" else "ei seurantayrityksiä\n", DIM)
+        blocked.forEach { add("✓ $it\n", GRN) }
+
+        head("SISÄLTÖPALVELIMET (${normal.size})", WHT)
+        add("kuvat, fontit, videot. Kolmansien\nosapuolten evästeet estetty.\n", DIM)
+        normal.take(30).forEach { add("  ${it.key}  ×${it.value}\n", DIM) }
+        if (normal.size > 30) add("  … ja ${normal.size - 30} muuta\n", DIM)
+
+        head("KUN SULJET JUTUN")
+        add("Kaikki evästeet ja tallennukset\npyyhitään.\n", WHT)
+        add("Viimeksi: ${Privacy.lastWipe}\n", DIM)
+
+        // Tekstitv-tyylinen koko näytön sivu
+        val dlg = Dialog(this, android.R.style.Theme_Black_NoTitleBar)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.BLACK)
+            fitsSystemWindows = true
+            setPadding(dp(14), dp(10), dp(14), 0)
+        }
+        val banner = teletextText("YKSITYISYYS", YEL).apply {
+            setBackgroundColor(Color.rgb(0, 0, 224))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            setPadding(dp(10), dp(6), dp(10), dp(6))
+        }
+        val body = teletextText("", WHT).apply {
+            text = t
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setLineSpacing(0f, 1.15f)
+            setPadding(0, dp(6), 0, dp(12))
+            setTextIsSelectable(true)
+        }
+        val scroll = ScrollView(this).apply { addView(body) }
+        val keys = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(4), 0, dp(4))
+        }
+        fun key(label: String, color: Int, action: () -> Unit) {
+            val k = teletextText(label, color).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(14), 0, dp(14))
+                setOnClickListener { dlg.dismiss(); action() }
+            }
+            keys.addView(k, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        key("TESTAA", RED) { pickTest(blocked) }
+        if (testing) key("PALAUTA", GRN) {
             Privacy.testAllowed.clear()
             Privacy.testAllowAll = false
             reloadClean()
         }
-        b.show()
+        key("SULJE", YEL) {}
+
+        root.addView(banner, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        root.addView(scroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(keys, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        dlg.setContentView(root)
+        dlg.show()
     }
 
     private fun pickTest(hosts: List<String>) {
