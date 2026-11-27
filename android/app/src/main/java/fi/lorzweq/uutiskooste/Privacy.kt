@@ -175,6 +175,12 @@ object Privacy {
         "sp" to "evästevalintasi tai istunto",
         "OptanonConsent" to "evästevalintasi (OneTrust)",
         "cp-sess" to "sivun oma istunto",
+        "jankkosegments" to "Keskisuomalainen-konserni: kiinnostusryhmät mainontaan (todennäk.)",
+        "jankko-session" to "Keskisuomalainen-konserni: kävijäistunto",
+        "1p-data" to "sivun oma kävijädata (mainontaan, todennäk.)",
+        "almad-" to "Alma: mainostunniste",
+        "permutive" to "Permutive: kiinnostusprofiili",
+        "sammio" to "Alma: istunto",
     )
 
     fun explainCookie(name: String): String =
