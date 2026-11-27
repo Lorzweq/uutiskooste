@@ -11,6 +11,11 @@ on:
 permissions:
   contents: write
 
+# Vain yksi julkaisu kerrallaan, uusin voittaa
+concurrency:
+  group: android-release
+  cancel-in-progress: true
+
 jobs:
   apk:
     runs-on: ubuntu-latest
