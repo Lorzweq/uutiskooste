@@ -49,6 +49,7 @@ class ArticleActivity : Activity() {
     private var cookiesBefore = 0
     @Volatile private var storageBefore = false
     @Volatile private var storageBeforeBytes = 0L
+    @Volatile private var wipedBeforeLoad = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -130,13 +131,21 @@ class ArticleActivity : Activity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 updateInfo()
-                web.loadUrl(url)
+                if (cookiesBefore > 0 || storageBefore) {
+                    // Vanhaa dataa löytyi: pyyhitään se ennen kuin sivu ehtii nähdä sen
+                    wipedBeforeLoad = true
+                    Privacy.wipe(applicationContext) {
+                        if (!isFinishing && !isDestroyed) { updateInfo(); web.loadUrl(url) }
+                    }
+                } else {
+                    web.loadUrl(url)
+                }
             }
         }
     }
 
     private fun updateInfo() {
-        val clean = cookiesBefore == 0 && !storageBefore
+        val clean = (cookiesBefore == 0 && !storageBefore) || wipedBeforeLoad
         val testing = Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()
         info.setTextColor(if (testing) Color.YELLOW else if (clean) Color.GREEN else Color.RED)
         info.text = (if (testing) "TESTI" else if (clean) "PUHDAS" else "VANHAA DATAA") + " · ESTETTY $blockedCount ⓘ"
@@ -150,6 +159,7 @@ class ArticleActivity : Activity() {
         cookiesBefore = 0
         storageBefore = false
         storageBeforeBytes = 0L
+        wipedBeforeLoad = false
         Privacy.wipe(applicationContext)
         web.clearCache(true)
         updateInfo()
@@ -176,6 +186,8 @@ class ArticleActivity : Activity() {
         val testing = Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()
         val clean = cookiesBefore == 0 && !storageBefore
 
+        fun bytes(b: Long) = if (b < 1024) "$b tavua" else "${b / 1024} kt"
+
         val YEL = Color.YELLOW
         val CYA = Color.CYAN
         val GRN = Color.GREEN
@@ -197,6 +209,7 @@ class ArticleActivity : Activity() {
         when {
             testing -> add("TESTI: SUOJAUS OSITTAIN POIS\n", YEL, true, 1.1f)
             clean -> add("PUHDAS: EI VANHOJA EVÄSTEITÄ\n", GRN, true, 1.1f)
+            wipedBeforeLoad -> add("PUHDAS: VANHA DATA PYYHITTIIN\nENNEN AVAUSTA\n", GRN, true, 1.1f)
             else -> add("VANHAA DATAA LÖYTYI\n", RED, true, 1.1f)
         }
 
@@ -204,7 +217,7 @@ class ArticleActivity : Activity() {
         add("IP-osoite        ", WHT); add("näkyy aina\n", DIM)
         add("Selain           ", WHT); add("Android-Chrome, ei mallia\n", GRN)
         add("Kieli            ", WHT); add(java.util.Locale.getDefault().toLanguageTag() + "\n", DIM)
-        add("Tallennus        ", WHT); add("${storageBytes / 1024} kt\n", DIM)
+        add("Tallennus        ", WHT); add(bytes(storageBytes) + "\n", DIM)
 
         head("EVÄSTEET (${cookieNames.size})")
         if (cookieNames.isEmpty()) add("ei evästeitä\n", GRN)
@@ -235,8 +248,9 @@ class ArticleActivity : Activity() {
         add("Jos kysely tulee, voit painaa\nHyväksy huoletta.\n", GRN)
 
         head("ENNEN AVAUSTA")
-        add("Evästeitä        ", WHT); add("$cookiesBefore\n", if (cookiesBefore == 0) GRN else RED)
-        add("Tallennusta      ", WHT); add("${storageBeforeBytes / 1024} kt\n", if (storageBeforeBytes == 0L) GRN else RED)
+        add("Evästeitä        ", WHT); add("$cookiesBefore\n", if (cookiesBefore == 0) GRN else YEL)
+        add("Tallennusta      ", WHT); add(bytes(storageBeforeBytes) + "\n", if (storageBeforeBytes == 0L) GRN else YEL)
+        if (wipedBeforeLoad) add("Pyyhittiin ennen kuin sivu latautui:\nsivu ei nähnyt näitä.\n", GRN)
 
         head("KUN SULJET JUTUN")
         add("Kaikki evästeet ja tallennukset\npyyhitään.\n", WHT)

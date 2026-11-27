@@ -123,21 +123,30 @@ object Privacy {
      */
     @Volatile var lastWipe: String = "ei vielä"
 
-    fun wipe(context: Context) {
+    /**
+     * Pyyhkii uutissivujen jäljet: evästeet, sivustojen tallennukset (localStorage, IndexedDB,
+     * välimuistit), välimuistin ja luvat. Uutiskoosteen oma tallennus (luetut jutut) säilyy.
+     * onDone kutsutaan pääsäikeessä, kun pyyhintä on tehty.
+     */
+    fun wipe(context: Context, onDone: (() -> Unit)? = null) {
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
         val cm = CookieManager.getInstance()
+        val keep = Uri.parse(BuildConfig.HOME_URL).let { "${it.scheme}://${it.host}" }
         cm.removeAllCookies { removed ->
             cm.flush()
-            // Varmistus: onko evästeitä vielä jäljellä pyyhinnän jälkeen?
-            val left = cm.hasCookies()
-            lastWipe = java.text.SimpleDateFormat("HH.mm.ss", java.util.Locale.ROOT).format(java.util.Date()) +
-                (if (removed) ", evästeitä poistettiin" else ", ei poistettavaa") +
-                (if (left) ", VAROITUS: evästeitä jäi!" else ", jäljellä 0")
-        }
-        val keep = Uri.parse(BuildConfig.HOME_URL).let { "${it.scheme}://${it.host}" }
-        WebStorage.getInstance().getOrigins { origins ->
-            (origins as? Map<*, *>)?.keys?.forEach { key ->
-                val origin = key.toString()
-                if (!origin.startsWith(keep)) WebStorage.getInstance().deleteOrigin(origin)
+            WebStorage.getInstance().getOrigins { origins ->
+                (origins as? Map<*, *>)?.keys?.forEach { key ->
+                    val origin = key.toString()
+                    if (!origin.startsWith(keep)) WebStorage.getInstance().deleteOrigin(origin)
+                }
+                // Tallennuksen poisto on taustalla tapahtuva toimenpide: annetaan sille hetki
+                main.postDelayed({
+                    val left = cm.hasCookies()
+                    lastWipe = java.text.SimpleDateFormat("HH.mm.ss", java.util.Locale.ROOT).format(java.util.Date()) +
+                        (if (removed) ", evästeitä poistettiin" else ", ei poistettavaa") +
+                        (if (left) ", VAROITUS: evästeitä jäi!" else ", jäljellä 0")
+                    onDone?.invoke()
+                }, 300)
             }
         }
         GeolocationPermissions.getInstance().clearAll()
