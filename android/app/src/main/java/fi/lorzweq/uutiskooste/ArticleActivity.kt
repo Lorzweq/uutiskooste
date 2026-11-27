@@ -48,6 +48,7 @@ class ArticleActivity : Activity() {
     private var userAgent = ""
     private var cookiesBefore = 0
     @Volatile private var storageBefore = false
+    @Volatile private var storageBeforeBytes = 0L
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,18 +117,22 @@ class ArticleActivity : Activity() {
         setContentView(root)
 
         // Diagnostiikka: onko tälle sivulle jäänyt vanhoja evästeitä tai tallennuksia?
+        // Tarkistus tehdään KOKONAAN ennen latausta, jotta sivun juuri luomia tietoja ei lasketa vanhoiksi.
         cookiesBefore = CookieManager.getInstance().getCookie(url)
             ?.split(";")?.count { it.isNotBlank() } ?: 0
         val host = android.net.Uri.parse(url).host ?: ""
-        WebStorage.getInstance().getOrigins { origins ->
-            // Lasketaan vain origin, jolla on oikeasti dataa (tyhjät merkinnät eivät ole vanhaa dataa)
-            storageBefore = (origins as? Map<*, *>)?.entries?.any { (k, v) ->
-                k.toString().contains(host) && ((v as? WebStorage.Origin)?.usage ?: 0L) > 0L
-            } == true
-            runOnUiThread { updateInfo() }
-        }
         updateInfo()
-        web.loadUrl(url)
+        WebStorage.getInstance().getOrigins { origins ->
+            storageBeforeBytes = (origins as? Map<*, *>)?.entries
+                ?.filter { (k, _) -> k.toString().contains(host) }
+                ?.sumOf { (_, v) -> (v as? WebStorage.Origin)?.usage ?: 0L } ?: 0L
+            storageBefore = storageBeforeBytes > 0L
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                updateInfo()
+                web.loadUrl(url)
+            }
+        }
     }
 
     private fun updateInfo() {
@@ -144,6 +149,7 @@ class ArticleActivity : Activity() {
         allowedHosts.clear()
         cookiesBefore = 0
         storageBefore = false
+        storageBeforeBytes = 0L
         Privacy.wipe(applicationContext)
         web.clearCache(true)
         updateInfo()
@@ -227,6 +233,10 @@ class ArticleActivity : Activity() {
         head("EI EVÄSTEKYSELYÄ?")
         add("Osalla sivuista kysely latautuu\nmainos- ja seurantaohjelmien mukana.\nKun ne estetään, kysely voi jäädä\ntulematta. Mitään ei ole hyväksytty\npuolestasi, eikä sivu saa tietojasi.\n", WHT)
         add("Jos kysely tulee, voit painaa\nHyväksy huoletta.\n", GRN)
+
+        head("ENNEN AVAUSTA")
+        add("Evästeitä        ", WHT); add("$cookiesBefore\n", if (cookiesBefore == 0) GRN else RED)
+        add("Tallennusta      ", WHT); add("${storageBeforeBytes / 1024} kt\n", if (storageBeforeBytes == 0L) GRN else RED)
 
         head("KUN SULJET JUTUN")
         add("Kaikki evästeet ja tallennukset\npyyhitään.\n", WHT)
