@@ -40,9 +40,13 @@ object Privacy {
         }.start()
     }
 
+    /** Testitila: käyttäjän väliaikaisesti sallimat palvelimet. Vain muistissa, nollautuu kun sovellus suljetaan. */
+    val testAllowed: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     /** Estetäänkö osoite: tarkistetaan domain ja kaikki sen yläosat (a.b.example.com -> b.example.com -> example.com). */
     fun isBlocked(host: String?): Boolean {
         if (host.isNullOrEmpty()) return false
+        if (testAllowed.contains(host.lowercase())) return false
         val list = blocked.get()
         var h = host.lowercase()
         while (true) {

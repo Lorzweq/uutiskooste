@@ -119,8 +119,21 @@ class ArticleActivity : Activity() {
 
     private fun updateInfo() {
         val clean = cookiesBefore == 0 && !storageBefore
-        info.setTextColor(if (clean) Color.GREEN else Color.RED)
-        info.text = (if (clean) "PUHDAS" else "VANHAA DATAA") + " · ESTETTY $blockedCount ⓘ"
+        val testing = Privacy.testAllowed.isNotEmpty()
+        info.setTextColor(if (testing) Color.YELLOW else if (clean) Color.GREEN else Color.RED)
+        info.text = (if (testing) "TESTI" else if (clean) "PUHDAS" else "VANHAA DATAA") + " · ESTETTY $blockedCount ⓘ"
+    }
+
+    /** Lataa sivun uudelleen puhtaalta pöydältä (evästeet ja tallennukset pyyhitty). */
+    private fun reloadClean() {
+        blockedCount = 0
+        blockedHosts.clear()
+        cookiesBefore = 0
+        storageBefore = false
+        Privacy.wipe(applicationContext)
+        web.clearCache(true)
+        updateInfo()
+        info.postDelayed({ web.reload() }, 700)
     }
 
     private fun showDetails() {
@@ -133,7 +146,27 @@ class ArticleActivity : Activity() {
             append("Estetyt seurantapalvelimet (${hosts.size}):\n")
             hosts.forEach { append("  $it\n") }
         }
-        AlertDialog.Builder(this).setTitle("Yksityisyys").setMessage(msg).setPositiveButton("OK", null).show()
+        val b = AlertDialog.Builder(this).setTitle("Yksityisyys").setMessage(
+            if (Privacy.testAllowed.isEmpty()) msg
+            else msg + "\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "  $it" }
+        ).setPositiveButton("OK", null)
+        if (hosts.isNotEmpty()) b.setNeutralButton("Testaa: salli yksi") { _, _ -> pickTestHost(hosts) }
+        if (Privacy.testAllowed.isNotEmpty()) b.setNegativeButton("Palauta esto") { _, _ ->
+            Privacy.testAllowed.clear()
+            reloadClean()
+        }
+        b.show()
+    }
+
+    private fun pickTestHost(hosts: List<String>) {
+        AlertDialog.Builder(this)
+            .setTitle("Salli väliaikaisesti")
+            .setItems(hosts.toTypedArray()) { _, i ->
+                Privacy.testAllowed.add(hosts[i].lowercase())
+                reloadClean()
+            }
+            .setNegativeButton("Peruuta", null)
+            .show()
     }
 
     private fun teletextText(text: String, color: Int) = TextView(this).apply {
