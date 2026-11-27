@@ -94,7 +94,7 @@ class ArticleActivity : Activity() {
                     runOnUiThread { updateInfo() }
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                 }
-                request.url.host?.let { h -> allowedHosts.merge(h, 1, Int::plus) }
+                request.url.host?.let { h -> allowedHosts.merge(h, 1) { a, b -> a + b } }
                 return null
             }
 
