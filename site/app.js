@@ -426,7 +426,7 @@
         };
         body.append(last, wipe);
       }
-      body.append(el("p", "row dim small", "Jutun yläpalkki näyttää PUHDAS, jos sivulla ei ollut vanhoja evästeitä. Napauta sitä nähdäksesi estetyt seurantapalvelimet."));
+      body.append(el("p", "row dim small", "Napauta jutun yläpalkin ⓘ-merkkiä: näet, mitä sivu sai (evästeet, sallitut yhteydet) ja mitkä seurantapalvelimet estettiin."));
     } else if (platform) {
       body.append(blank(), el("p", "row sub", "AVAA JUTUT"));
       const tg = el("button", "btn", state.focus ? "[ Firefox Focus ]  vaihda" : "[ Selain ]  vaihda");

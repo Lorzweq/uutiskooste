@@ -36,6 +36,9 @@ class ArticleActivity : Activity() {
     private lateinit var info: TextView
     @Volatile private var blockedCount = 0
     private val blockedHosts = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private val allowedHosts = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private var pageUrl = ""
+    private var userAgent = ""
     private var cookiesBefore = 0
     @Volatile private var storageBefore = false
 
@@ -71,7 +74,9 @@ class ArticleActivity : Activity() {
         bar.addView(info, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
 
         web = WebView(this)
-        Privacy.harden(web, Privacy.genericUserAgent(this))
+        userAgent = Privacy.genericUserAgent(this)
+        pageUrl = url
+        Privacy.harden(web, userAgent)
         web.webChromeClient = object : WebChromeClient() {
             override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
                 callback.invoke(origin, false, false)
@@ -89,6 +94,7 @@ class ArticleActivity : Activity() {
                     runOnUiThread { updateInfo() }
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                 }
+                request.url.host?.let { h -> allowedHosts.merge(h, 1, Int::plus) }
                 return null
             }
 
@@ -128,6 +134,7 @@ class ArticleActivity : Activity() {
     private fun reloadClean() {
         blockedCount = 0
         blockedHosts.clear()
+        allowedHosts.clear()
         cookiesBefore = 0
         storageBefore = false
         Privacy.wipe(applicationContext)
@@ -137,23 +144,55 @@ class ArticleActivity : Activity() {
     }
 
     private fun showDetails() {
-        val hosts = synchronized(blockedHosts) { blockedHosts.toList() }
-        val msg = buildString {
-            append("Ennen avausta tälle sivulle oli:\n")
-            append("  evästeitä: $cookiesBefore\n")
-            append("  sivuston tallennuksia: ${if (storageBefore) "kyllä" else "ei"}\n\n")
-            append("Evästeet pyyhitty viimeksi: ${Privacy.lastWipe}\n\n")
-            append("Estetyt seurantapalvelimet (${hosts.size}):\n")
-            hosts.forEach { append("  $it\n") }
+        val current = web.url ?: pageUrl
+        val siteHost = android.net.Uri.parse(current).host ?: ""
+        WebStorage.getInstance().getOrigins { origins ->
+            val storageBytes = (origins as? Map<*, *>)?.entries
+                ?.filter { (k, _) -> k.toString().contains(siteHost) }
+                ?.sumOf { (_, v) -> (v as? WebStorage.Origin)?.usage ?: 0L } ?: 0L
+            runOnUiThread { showReport(current, siteHost, storageBytes) }
         }
-        val b = AlertDialog.Builder(this).setTitle("Yksityisyys").setMessage(
+    }
+
+    private fun showReport(current: String, siteHost: String, storageBytes: Long) {
+        val cookieNames = (CookieManager.getInstance().getCookie(current) ?: "")
+            .split(";").map { it.substringBefore("=").trim() }.filter { it.isNotEmpty() }
+        val blocked = synchronized(blockedHosts) { blockedHosts.toList() }
+        val allowed = allowedHosts.entries.sortedByDescending { it.value }
+        val lang = java.util.Locale.getDefault().toLanguageTag()
+
+        val msg = buildString {
+            append("MITÄ ${siteHost.uppercase()} SAI\n\n")
+            append("• IP-osoitteesi (näkyy aina, kun sivu avataan)\n")
+            append("• Selain: tavallinen Android-Chrome, ei puhelimen mallia\n")
+            append("  $userAgent\n")
+            append("• Kieli: $lang\n")
+            append("• Evästeet nyt: ${cookieNames.size} kpl\n")
+            cookieNames.take(40).forEach { append("    $it\n") }
+            if (cookieNames.size > 40) append("    … ja ${cookieNames.size - 40} muuta\n")
+            append("• Sivuston tallennus laitteella: ${storageBytes / 1024} kt\n\n")
+
+            append("YHTEYDET, JOTKA SALLITTIIN (${allowed.size}):\n")
+            append("(sivun omat palvelimet ja kuvat; ei kolmansien osapuolten evästeitä)\n")
+            allowed.take(30).forEach { append("    ${it.key}  ×${it.value}\n") }
+            if (allowed.size > 30) append("    … ja ${allowed.size - 30} muuta\n")
+
+            append("\nESTETYT SEURANTAPALVELIMET (${blocked.size}):\n")
+            append("(nämä eivät saaneet mitään, vaikka hyväksyisit evästeet)\n")
+            blocked.forEach { append("    $it\n") }
+
+            append("\nKUN SULJET JUTUN\n")
+            append("Kaikki yllä olevat evästeet ja tallennukset pyyhitään.\n")
+            append("Pyyhitty viimeksi: ${Privacy.lastWipe}\n")
+            append("Ennen tämän sivun avausta: evästeitä $cookiesBefore, tallennuksia ${if (storageBefore) "kyllä" else "ei"}\n")
             when {
-                Privacy.testAllowAll -> msg + "\nTESTI: KAIKKI ESTOT POIS PÄÄLTÄ\n"
-                Privacy.testAllowed.isNotEmpty() -> msg + "\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "  $it" }
-                else -> msg
+                Privacy.testAllowAll -> append("\nTESTI: KAIKKI ESTOT POIS PÄÄLTÄ\n")
+                Privacy.testAllowed.isNotEmpty() -> append("\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "    $it" } + "\n")
             }
-        ).setPositiveButton("OK", null)
-        b.setNeutralButton("Testaa…") { _, _ -> pickTest(hosts) }
+        }
+        val b = AlertDialog.Builder(this).setTitle("Yksityisyysraportti").setMessage(msg)
+            .setPositiveButton("OK", null)
+            .setNeutralButton("Testaa…") { _, _ -> pickTest(blocked) }
         if (Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()) b.setNegativeButton("Palauta esto") { _, _ ->
             Privacy.testAllowed.clear()
             Privacy.testAllowAll = false
