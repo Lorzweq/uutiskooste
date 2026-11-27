@@ -50,6 +50,12 @@ object Privacy {
     fun isBlocked(host: String?): Boolean {
         if (host.isNullOrEmpty()) return false
         if (testAllowAll || testAllowed.contains(host.lowercase())) return false
+        return isTracker(host)
+    }
+
+    /** Onko palvelin estolistalla (testitilasta riippumatta). */
+    fun isTracker(host: String?): Boolean {
+        if (host.isNullOrEmpty()) return false
         val list = blocked.get()
         var h = host.lowercase()
         while (true) {
@@ -119,6 +125,37 @@ object Privacy {
         } catch (_: Exception) {
         }
     }
+
+    /** Tunnettujen evästeiden selitykset (nimen alku -> mitä se tekee). */
+    private val COOKIE_INFO = listOf(
+        "__gads" to "Google-mainokset: mainostunniste",
+        "__gpi" to "Google-mainokset: mainostunniste",
+        "__eoi" to "Google-mainokset: tunniste",
+        "_gcl_" to "Google Ads: mainosklikkausten seuranta",
+        "_ga" to "Google Analytics: kävijätunniste",
+        "_gid" to "Google Analytics: päivän tunniste",
+        "_fbp" to "Facebook-mainonta: tunniste",
+        "kndctr_" to "Adobe: käyttäjätunniste / profiili",
+        "AMCV_" to "Adobe: käyttäjätunniste",
+        "s_ecid" to "Adobe: käyttäjätunniste",
+        "spid" to "Snowplow-analytiikka: kävijätunniste",
+        "spses" to "Snowplow-analytiikka: istunto",
+        "sa1pid" to "Sanoma: kävijätunniste",
+        "_ce." to "Crazy Egg: klikkausten ja vierityksen tallennus",
+        "_dd_s" to "Datadog: sivun suorituskyvyn seuranta",
+        "_hj" to "Hotjar: käyttäytymisen tallennus",
+        "_cb" to "Chartbeat: lukemisen seuranta",
+        "_pcid" to "Piano: kävijätunniste",
+        "euconsent" to "evästevalintasi (TCF)",
+        "consentUUID" to "evästevalintasi (Sourcepoint)",
+        "_sp_" to "evästevalintasi (Sourcepoint)",
+        "sp" to "evästevalintasi tai istunto",
+        "OptanonConsent" to "evästevalintasi (OneTrust)",
+        "cp-sess" to "sivun oma istunto",
+    )
+
+    fun explainCookie(name: String): String =
+        COOKIE_INFO.firstOrNull { name.startsWith(it.first) }?.second ?: "sivun oma / tuntematon"
 
     /** Varalista yleisimmistä seuraajista, jos ladattua listaa ei ole. */
     private val FALLBACK = setOf(

@@ -168,14 +168,20 @@ class ArticleActivity : Activity() {
             append("  $userAgent\n")
             append("• Kieli: $lang\n")
             append("• Evästeet nyt: ${cookieNames.size} kpl\n")
-            cookieNames.take(40).forEach { append("    $it\n") }
+            cookieNames.take(40).forEach { append("    $it\n      → ${Privacy.explainCookie(it)}\n") }
             if (cookieNames.size > 40) append("    … ja ${cookieNames.size - 40} muuta\n")
             append("• Sivuston tallennus laitteella: ${storageBytes / 1024} kt\n\n")
 
-            append("YHTEYDET, JOTKA SALLITTIIN (${allowed.size}):\n")
-            append("(sivun omat palvelimet ja kuvat; ei kolmansien osapuolten evästeitä)\n")
-            allowed.take(30).forEach { append("    ${it.key}  ×${it.value}\n") }
-            if (allowed.size > 30) append("    … ja ${allowed.size - 30} muuta\n")
+            val (trackersAllowed, normal) = allowed.partition { Privacy.isTracker(it.key) }
+            if (trackersAllowed.isNotEmpty()) {
+                append("⚠ SEURANTA, JOKA PÄÄSI LÄPI TESTISSÄ (${trackersAllowed.size}):\n")
+                trackersAllowed.forEach { append("    ${it.key}  ×${it.value}\n") }
+                append("\n")
+            }
+            append("SIVUN OMAT JA SISÄLTÖPALVELIMET (${normal.size}):\n")
+            append("(kuvat, fontit, videot; kolmansien osapuolten evästeet estetty)\n")
+            normal.take(30).forEach { append("    ${it.key}  ×${it.value}\n") }
+            if (normal.size > 30) append("    … ja ${normal.size - 30} muuta\n")
 
             append("\nESTETYT SEURANTAPALVELIMET (${blocked.size}):\n")
             append("(nämä eivät saaneet mitään, vaikka hyväksyisit evästeet)\n")
