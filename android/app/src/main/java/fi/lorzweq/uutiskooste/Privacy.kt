@@ -91,8 +91,11 @@ object Privacy {
         val cm = CookieManager.getInstance()
         cm.removeAllCookies { removed ->
             cm.flush()
+            // Varmistus: onko evästeitä vielä jäljellä pyyhinnän jälkeen?
+            val left = cm.hasCookies()
             lastWipe = java.text.SimpleDateFormat("HH.mm.ss", java.util.Locale.ROOT).format(java.util.Date()) +
-                if (removed) " (evästeitä poistettiin)" else " (ei evästeitä)"
+                (if (removed) ", evästeitä poistettiin" else ", ei poistettavaa") +
+                (if (left) ", VAROITUS: evästeitä jäi!" else ", jäljellä 0")
         }
         val keep = Uri.parse(BuildConfig.HOME_URL).let { "${it.scheme}://${it.host}" }
         WebStorage.getInstance().getOrigins { origins ->

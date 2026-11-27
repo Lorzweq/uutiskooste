@@ -58,7 +58,7 @@ class ArticleActivity : Activity() {
             setBackgroundColor(Color.BLACK)
             gravity = Gravity.CENTER_VERTICAL
         }
-        val back = teletextText("◀ TAKAISIN", Color.YELLOW).apply {
+        val back = teletextText("◀ SULJE", Color.YELLOW).apply {
             setPadding(dp(14), dp(12), dp(14), dp(12))
             setOnClickListener { finish() }
         }
@@ -107,7 +107,10 @@ class ArticleActivity : Activity() {
             ?.split(";")?.count { it.isNotBlank() } ?: 0
         val host = android.net.Uri.parse(url).host ?: ""
         WebStorage.getInstance().getOrigins { origins ->
-            storageBefore = (origins as? Map<*, *>)?.keys?.any { it.toString().contains(host) } == true
+            // Lasketaan vain origin, jolla on oikeasti dataa (tyhjät merkinnät eivät ole vanhaa dataa)
+            storageBefore = (origins as? Map<*, *>)?.entries?.any { (k, v) ->
+                k.toString().contains(host) && ((v as? WebStorage.Origin)?.usage ?: 0L) > 0L
+            } == true
             runOnUiThread { updateInfo() }
         }
         updateInfo()
@@ -117,7 +120,7 @@ class ArticleActivity : Activity() {
     private fun updateInfo() {
         val clean = cookiesBefore == 0 && !storageBefore
         info.setTextColor(if (clean) Color.GREEN else Color.RED)
-        info.text = (if (clean) "PUHDAS" else "VANHAA DATAA!") + "  ESTETTY $blockedCount  ⓘ"
+        info.text = (if (clean) "PUHDAS" else "VANHAA DATAA") + " · ESTETTY $blockedCount ⓘ"
     }
 
     private fun showDetails() {
@@ -151,8 +154,11 @@ class ArticleActivity : Activity() {
         if (this::web.isInitialized) {
             web.stopLoading()
             web.clearHistory()
+            web.clearCache(true)
             web.destroy()
         }
+        // Jutun sulkeminen pyyhkii kaiken: evästeet, sivuston tallennukset ja välimuistin
+        if (isFinishing) Privacy.wipe(applicationContext)
         super.onDestroy()
     }
 

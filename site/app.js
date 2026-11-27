@@ -415,7 +415,7 @@
     if (IN_APP) {
       const bridge = window.UutiskoosteApp;
       body.append(blank(), el("p", "row sub", "UUTISSIVUJEN EVÄSTEET"));
-      body.append(el("p", "row small", "Jutut avautuvat sovelluksen omassa ikkunassa. Uutissivujen evästeet pyyhitään aina, kun poistut sovelluksesta."));
+      body.append(el("p", "row small", "Jutut avautuvat sovelluksen omassa ikkunassa. Uutissivujen evästeet pyyhitään aina, kun suljet jutun tai poistut sovelluksesta."));
       if (bridge) {
         const last = el("p", "row small", "Pyyhitty viimeksi: " + bridge.lastWipe());
         const wipe = el("button", "btn", "[ Pyyhi uutissivujen evästeet nyt ]");
