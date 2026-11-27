@@ -427,6 +427,11 @@
         body.append(last, wipe);
       }
       body.append(el("p", "row dim small", "Napauta jutun yläpalkin ⓘ-merkkiä: näet, mitä sivu sai (evästeet, sallitut yhteydet) ja mitkä seurantapalvelimet estettiin."));
+
+      body.append(blank(), el("p", "row sub", "MIKSI EVÄSTEKYSELY EI AINA TULE?"));
+      body.append(el("p", "row small", "Osalla uutissivuista evästekysely latautuu yhdessä mainos- ja seurantaohjelmien kanssa. Tämä sovellus estää ne, joten kysely voi jäädä tulematta."));
+      body.append(el("p", "row small", "Se ei ole vika, eikä mitään ole hyväksytty puolestasi. Sivu ei saa sinusta tietoja, vaikka et painanut mitään."));
+      body.append(el("p", "row small", "Jos kysely tulee, voit painaa Hyväksy huoletta. Seuranta on silti estetty, ja kaikki pyyhitään, kun suljet jutun."));
     } else if (platform) {
       body.append(blank(), el("p", "row sub", "AVAA JUTUT"));
       const tg = el("button", "btn", state.focus ? "[ Firefox Focus ]  vaihda" : "[ Selain ]  vaihda");

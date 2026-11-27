@@ -224,6 +224,10 @@ class ArticleActivity : Activity() {
         normal.take(30).forEach { add("  ${it.key}  ×${it.value}\n", DIM) }
         if (normal.size > 30) add("  … ja ${normal.size - 30} muuta\n", DIM)
 
+        head("EI EVÄSTEKYSELYÄ?")
+        add("Osalla sivuista kysely latautuu\nmainos- ja seurantaohjelmien mukana.\nKun ne estetään, kysely voi jäädä\ntulematta. Mitään ei ole hyväksytty\npuolestasi, eikä sivu saa tietojasi.\n", WHT)
+        add("Jos kysely tulee, voit painaa\nHyväksy huoletta.\n", GRN)
+
         head("KUN SULJET JUTUN")
         add("Kaikki evästeet ja tallennukset\npyyhitään.\n", WHT)
         add("Viimeksi: ${Privacy.lastWipe}\n", DIM)
