@@ -1,0 +1,58 @@
+name: Päivitä uutiset
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # puolen tunnin välein (GitHub voi viivästää muutamia minuutteja)
+  workflow_dispatch:          # käsin ajo Actions-välilehdeltä
+  push:
+    branches: [main]
+    paths-ignore:
+      - "android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Hae syötteet
+        env:
+          YLE_APP_ID: ${{ secrets.YLE_APP_ID }}
+          YLE_APP_KEY: ${{ secrets.YLE_APP_KEY }}
+        run: python fetch.py --feeds feeds.json --out site/news.json
+
+      - name: Asenna testiselain
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+
+      # Jos yksikin tarkistus epäonnistuu, sivua EI julkaista
+      - name: Yksityisyystarkistus
+        run: python tests/tarkista.py
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

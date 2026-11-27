@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<!-- Tiukka sisältökäytäntö: selain saa ottaa yhteyttä VAIN tähän samaan osoitteeseen
+     sekä Ylen Teksti-TV-rajapintaan. Kaikki muu (seurantaskriptit, fontit, kuvat,
+     analytiikka) estetään selaimen tasolla. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://external.api.yle.fi; img-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Uutiskooste</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+</head>
+<body>
+<div class="screen">
+  <header class="head">
+    <label class="pno">P<input id="pageNo" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" aria-label="Sivunumero"></label>
+    <span id="service" class="name">UUTISKOOSTE</span>
+    <span id="clock" class="clock"></span>
+  </header>
+  <div id="banner" class="banner">&nbsp;</div>
+  <main id="body" class="body"><p class="row dim">Ladataan…</p></main>
+  <div id="subnav" class="subnav" hidden>
+    <button id="subPrev" class="btn" type="button">◀</button>
+    <span id="subInfo"></span>
+    <button id="subNext" class="btn" type="button">▶</button>
+  </div>
+  <p id="status" class="row dim small"></p>
+  <nav class="fastext" aria-label="Pikanapit">
+    <button id="fRed" class="f red" type="button">◀ Edell</button>
+    <button id="fGreen" class="f green" type="button">Seur ▶</button>
+    <button id="fYellow" class="f yellow" type="button">Teksti-TV</button>
+    <button id="fCyan" class="f cyan" type="button">Uutiset</button>
+  </nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

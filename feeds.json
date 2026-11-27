@@ -1,0 +1,26 @@
+{
+  "categories": [
+    { "id": "kotimaa",  "name": "Kotimaa" },
+    { "id": "ulkomaat", "name": "Ulkomaat" },
+    { "id": "talous",   "name": "Talous" },
+    { "id": "urheilu",  "name": "Urheilu" },
+    { "id": "maakunnat", "name": "Maakunnat" },
+    { "id": "svenska",  "name": "På svenska" }
+  ],
+  "feeds": [
+    { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_UUTISET" },
+    { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "url": "https://yle.fi/rss/uutiset/paauutiset" },
+    { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "cat": "kotimaa", "url": "https://yle.fi/rss/t/18-34837/fi" },
+    { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "cat": "ulkomaat", "url": "https://yle.fi/rss/t/18-34953/fi" },
+    { "id": "yleur", "name": "Yle Urheilu", "short": "YLE", "color": "#00ffff", "cat": "urheilu", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_URHEILU" },
+    { "id": "is",  "name": "Ilta-Sanomat", "short": "IS", "color": "#ff4040", "url": "https://www.is.fi/rss/tuoreimmat.xml" },
+    { "id": "is",  "name": "Ilta-Sanomat", "short": "IS", "color": "#ff4040", "cat": "talous", "url": "https://www.is.fi/rss/taloussanomat.xml" },
+    { "id": "il",  "name": "Iltalehti", "short": "IL", "color": "#ff40ff", "url": "https://www.iltalehti.fi/rss/uutiset.xml" },
+    { "id": "hs",  "name": "Helsingin Sanomat", "short": "HS", "color": "#40ff40", "url": "https://www.hs.fi/rss/tuoreimmat.xml" },
+    { "id": "mtv", "name": "MTV Uutiset", "short": "MTV", "color": "#ffff40", "url": "https://www.mtvuutiset.fi/api/feed/rss/uutiset_uusimmat" },
+    { "id": "ksml", "name": "Keskisuomalainen", "short": "KSM", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ksml.fi/feed/rss" },
+    { "id": "ss",  "name": "Savon Sanomat", "short": "SS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.savonsanomat.fi/feed/rss" },
+    { "id": "ess", "name": "Etelä-Suomen Sanomat", "short": "ESS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ess.fi/feed/rss" },
+    { "id": "svy", "name": "Svenska Yle", "short": "SVY", "color": "#00ffff", "cat": "svenska", "url": "https://svenska.yle.fi/rss/articles/all" }
+  ]
+}
