@@ -119,7 +119,7 @@ class ArticleActivity : Activity() {
 
     private fun updateInfo() {
         val clean = cookiesBefore == 0 && !storageBefore
-        val testing = Privacy.testAllowed.isNotEmpty()
+        val testing = Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()
         info.setTextColor(if (testing) Color.YELLOW else if (clean) Color.GREEN else Color.RED)
         info.text = (if (testing) "TESTI" else if (clean) "PUHDAS" else "VANHAA DATAA") + " · ESTETTY $blockedCount ⓘ"
     }
@@ -147,22 +147,27 @@ class ArticleActivity : Activity() {
             hosts.forEach { append("  $it\n") }
         }
         val b = AlertDialog.Builder(this).setTitle("Yksityisyys").setMessage(
-            if (Privacy.testAllowed.isEmpty()) msg
-            else msg + "\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "  $it" }
+            when {
+                Privacy.testAllowAll -> msg + "\nTESTI: KAIKKI ESTOT POIS PÄÄLTÄ\n"
+                Privacy.testAllowed.isNotEmpty() -> msg + "\nTESTI, sallittu väliaikaisesti:\n" + Privacy.testAllowed.joinToString("\n") { "  $it" }
+                else -> msg
+            }
         ).setPositiveButton("OK", null)
-        if (hosts.isNotEmpty()) b.setNeutralButton("Testaa: salli yksi") { _, _ -> pickTestHost(hosts) }
-        if (Privacy.testAllowed.isNotEmpty()) b.setNegativeButton("Palauta esto") { _, _ ->
+        b.setNeutralButton("Testaa…") { _, _ -> pickTest(hosts) }
+        if (Privacy.testAllowAll || Privacy.testAllowed.isNotEmpty()) b.setNegativeButton("Palauta esto") { _, _ ->
             Privacy.testAllowed.clear()
+            Privacy.testAllowAll = false
             reloadClean()
         }
         b.show()
     }
 
-    private fun pickTestHost(hosts: List<String>) {
+    private fun pickTest(hosts: List<String>) {
+        val options = listOf("KAIKKI ESTOT POIS (yksi lataus)") + hosts
         AlertDialog.Builder(this)
-            .setTitle("Salli väliaikaisesti")
-            .setItems(hosts.toTypedArray()) { _, i ->
-                Privacy.testAllowed.add(hosts[i].lowercase())
+            .setTitle("Testaa väliaikaisesti")
+            .setItems(options.toTypedArray()) { _, i ->
+                if (i == 0) Privacy.testAllowAll = true else Privacy.testAllowed.add(hosts[i - 1].lowercase())
                 reloadClean()
             }
             .setNegativeButton("Peruuta", null)
