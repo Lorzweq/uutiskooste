@@ -85,10 +85,15 @@ object Privacy {
      * Pyyhkii uutissivujen jäljet: evästeet, localStorage/IndexedDB, välimuistin ja luvat.
      * Uutiskoosteen oma tallennus (luetut jutut) säilyy.
      */
+    @Volatile var lastWipe: String = "ei vielä"
+
     fun wipe(context: Context) {
         val cm = CookieManager.getInstance()
-        cm.removeAllCookies(null)
-        cm.flush()
+        cm.removeAllCookies { removed ->
+            cm.flush()
+            lastWipe = java.text.SimpleDateFormat("HH.mm.ss", java.util.Locale.ROOT).format(java.util.Date()) +
+                if (removed) " (evästeitä poistettiin)" else " (ei evästeitä)"
+        }
         val keep = Uri.parse(BuildConfig.HOME_URL).let { "${it.scheme}://${it.host}" }
         WebStorage.getInstance().getOrigins { origins ->
             (origins as? Map<*, *>)?.keys?.forEach { key ->

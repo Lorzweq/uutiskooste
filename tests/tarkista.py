@@ -179,14 +179,14 @@ def main() -> int:
         # Teksti-TV
         page.evaluate("location.hash = '#100'")
         page.wait_for_selector(".tt .l")
-        tt_text = page.inner_text(".tt")
-        check("Testisivu 100" in tt_text, "Teksti-TV-sivu 100 näkyy", tt_text.splitlines()[1] if tt_text else "")
+        tt_text = page.eval_on_selector(".tt", "e => e.textContent").replace("\xa0", " ")
+        check("Testisivu 100" in tt_text, "Teksti-TV-sivu 100 näkyy", tt_text[:80])
         check("<script>" in tt_text and page.evaluate("document.querySelectorAll('.tt script').length") == 0,
               "Teksti-TV:n sisältö näkyy tekstinä (XSS-suoja)")
         links = page.eval_on_selector_all(".tt a", "els => els.map(a => a.getAttribute('href'))")
         check({"#201", "#400"} <= set(links), "Tekstin sivunumerot ovat linkkejä", ", ".join(links))
         page.click("#subNext")
-        wait_until(page, "document.querySelector('.tt') && document.querySelector('.tt').innerText.includes('Alasivu kaksi')")
+        wait_until(page, "document.querySelector('.tt') && document.querySelector('.tt').textContent.replace(/\u00a0/g, ' ').includes('Alasivu kaksi')")
         check(True, "Alasivun vaihto toimii")
         page.click("#fGreen")
         wait_until(page, "document.getElementById('pageNo').value === '201'")

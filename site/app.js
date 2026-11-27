@@ -407,14 +407,26 @@
     body.append(el("p", "row", "Luetut jutut: " + state.read.size + " kpl"));
     if (!IN_APP) body.append(el("p", "row", "Avaustapa: " + (state.focus ? "Firefox Focus" : "selain")));
     body.append(el("p", "row dim small", "Nämä eivät lähde laitteesta minnekään."));
-    const clr = el("button", "btn", "[ Tyhjennä tallennetut ]");
+    const clr = el("button", "btn", "[ Tyhjennä luetut ]");
     clr.type = "button";
     clr.onclick = () => { store.clear(); state.read.clear(); state.focus = false; render(); };
     body.append(clr);
 
     if (IN_APP) {
-      body.append(blank(), el("p", "row sub", "SOVELLUS"));
-      body.append(el("p", "row small", "Jutut avautuvat sovelluksen omassa ikkunassa. Seuranta estetään ja evästeet pyyhitään, kun poistut sovelluksesta."));
+      const bridge = window.UutiskoosteApp;
+      body.append(blank(), el("p", "row sub", "UUTISSIVUJEN EVÄSTEET"));
+      body.append(el("p", "row small", "Jutut avautuvat sovelluksen omassa ikkunassa. Uutissivujen evästeet pyyhitään aina, kun poistut sovelluksesta."));
+      if (bridge) {
+        const last = el("p", "row small", "Pyyhitty viimeksi: " + bridge.lastWipe());
+        const wipe = el("button", "btn", "[ Pyyhi uutissivujen evästeet nyt ]");
+        wipe.type = "button";
+        wipe.onclick = () => {
+          bridge.wipeNow();
+          setTimeout(() => { last.textContent = "Pyyhitty viimeksi: " + bridge.lastWipe(); }, 800);
+        };
+        body.append(last, wipe);
+      }
+      body.append(el("p", "row dim small", "Jutun yläpalkki näyttää PUHDAS, jos sivulla ei ollut vanhoja evästeitä. Napauta sitä nähdäksesi estetyt seurantapalvelimet."));
     } else if (platform) {
       body.append(blank(), el("p", "row sub", "AVAA JUTUT"));
       const tg = el("button", "btn", state.focus ? "[ Firefox Focus ]  vaihda" : "[ Selain ]  vaihda");

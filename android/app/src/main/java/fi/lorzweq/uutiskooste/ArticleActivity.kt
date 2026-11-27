@@ -2,13 +2,16 @@ package fi.lorzweq.uutiskooste
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
+import android.webkit.CookieManager
 import android.webkit.GeolocationPermissions
+import android.webkit.WebStorage
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -32,6 +35,9 @@ class ArticleActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var info: TextView
     @Volatile private var blockedCount = 0
+    private val blockedHosts = java.util.Collections.synchronizedSet(LinkedHashSet<String>())
+    private var cookiesBefore = 0
+    @Volatile private var storageBefore = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -59,6 +65,7 @@ class ArticleActivity : Activity() {
         info = teletextText("", Color.GREEN).apply {
             gravity = Gravity.END
             setPadding(dp(8), dp(12), dp(14), dp(12))
+            setOnClickListener { showDetails() }
         }
         bar.addView(back)
         bar.addView(info, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -78,6 +85,7 @@ class ArticleActivity : Activity() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 if (!request.isForMainFrame && Privacy.isBlocked(request.url.host)) {
                     blockedCount++
+                    request.url.host?.let { blockedHosts.add(it) }
                     runOnUiThread { updateInfo() }
                     return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
                 }
@@ -93,12 +101,36 @@ class ArticleActivity : Activity() {
         root.addView(bar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(web, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(root)
+
+        // Diagnostiikka: onko tälle sivulle jäänyt vanhoja evästeitä tai tallennuksia?
+        cookiesBefore = CookieManager.getInstance().getCookie(url)
+            ?.split(";")?.count { it.isNotBlank() } ?: 0
+        val host = android.net.Uri.parse(url).host ?: ""
+        WebStorage.getInstance().getOrigins { origins ->
+            storageBefore = (origins as? Map<*, *>)?.keys?.any { it.toString().contains(host) } == true
+            runOnUiThread { updateInfo() }
+        }
         updateInfo()
         web.loadUrl(url)
     }
 
     private fun updateInfo() {
-        info.text = if (blockedCount == 0) "SEURANTA ESTETTY" else "ESTETTY $blockedCount"
+        val clean = cookiesBefore == 0 && !storageBefore
+        info.setTextColor(if (clean) Color.GREEN else Color.RED)
+        info.text = (if (clean) "PUHDAS" else "VANHAA DATAA!") + "  ESTETTY $blockedCount  ⓘ"
+    }
+
+    private fun showDetails() {
+        val hosts = synchronized(blockedHosts) { blockedHosts.toList() }
+        val msg = buildString {
+            append("Ennen avausta tälle sivulle oli:\n")
+            append("  evästeitä: $cookiesBefore\n")
+            append("  sivuston tallennuksia: ${if (storageBefore) "kyllä" else "ei"}\n\n")
+            append("Evästeet pyyhitty viimeksi: ${Privacy.lastWipe}\n\n")
+            append("Estetyt seurantapalvelimet (${hosts.size}):\n")
+            hosts.forEach { append("  $it\n") }
+        }
+        AlertDialog.Builder(this).setTitle("Yksityisyys").setMessage(msg).setPositiveButton("OK", null).show()
     }
 
     private fun teletextText(text: String, color: Int) = TextView(this).apply {

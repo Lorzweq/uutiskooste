@@ -6,6 +6,9 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -54,6 +57,8 @@ class MainActivity : Activity() {
                 }
             }
         }
+        // Silta sivulle 999: "pyyhi nyt" -nappi ja viimeisimmän pyyhinnän aika
+        web.addJavascriptInterface(Bridge(), "UutiskoosteApp")
         setContentView(web)
         if (savedInstanceState == null) web.loadUrl(BuildConfig.HOME_URL) else web.restoreState(savedInstanceState)
     }
@@ -71,6 +76,17 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         web.destroy()
         super.onDestroy()
+    }
+
+    inner class Bridge {
+        @JavascriptInterface
+        fun wipeNow(): String {
+            Handler(Looper.getMainLooper()).post { Privacy.wipe(applicationContext) }
+            return "ok"
+        }
+
+        @JavascriptInterface
+        fun lastWipe(): String = Privacy.lastWipe
     }
 
     companion object {
