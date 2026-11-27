@@ -8,3 +8,5 @@ omtrdc.net
 permutive.app
 permutive.com
 digitalaudience.io
+pongo.is.fi
+pongo.hs.fi
