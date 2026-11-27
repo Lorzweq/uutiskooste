@@ -2,7 +2,7 @@ name: Päivitä uutiset
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # puolen tunnin välein (GitHub voi viivästää muutamia minuutteja)
+      - cron: "7,37 * * * *"  # puolen tunnin välein (GitHub voi viivästää muutamia minuutteja)
   workflow_dispatch:          # käsin ajo Actions-välilehdeltä
   push:
     branches: [main]
