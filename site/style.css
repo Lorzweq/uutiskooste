@@ -13,7 +13,7 @@
 html, body { margin: 0; background: #000; color: var(--fg); }
 
 body {
-  font-family: ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace;
+  font-family: ui-monospace, "Cascadia Mono", "Droid Sans Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
   font-weight: 700;
   /* 40 merkkiä leveä ruutu kuten tekstitv:ssä, skaalautuu näytön mukaan */
   font-size: calc(min(100vw, 680px) / 25);
@@ -21,9 +21,15 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+html, body { min-height: 100%; }
+
 .screen {
   width: 40ch;
   margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   padding: calc(env(safe-area-inset-top) + 0.4em) 0 calc(env(safe-area-inset-bottom) + 0.4em);
 }
 
@@ -45,7 +51,7 @@ body {
   white-space: nowrap; overflow: hidden; text-overflow: clip;
 }
 
-.body { min-height: 60vh; }
+.body { flex: 1 0 auto; }
 
 .row { display: block; margin: 0; padding: 0.22em 0; color: var(--fg); text-decoration: none; }
 a.row:active, a.row:focus-visible { background: var(--blue); outline: none; }
@@ -96,9 +102,12 @@ a.row:active, a.row:focus-visible { background: var(--blue); outline: none; }
 .subnav .btn { padding: 0.3em 1.2ch; color: var(--cyan); }
 .subnav[hidden] { display: none; }
 
-/* Ylen Teksti-TV -sivu: 40 merkkiä x 24 riviä */
-.tt { margin-top: 0.3em; }
-.tt .l { display: block; white-space: pre; line-height: 1.22; min-height: 1.22em; }
-.tt a { color: inherit; text-decoration: none; border-bottom: 1px dotted currentColor; }
-.tt a:active { background: var(--blue); }
+/* Ylen Teksti-TV -sivu: 40 merkkiä x 24 riviä, venyy täyttämään näytön korkeuden */
+body.ttmode .body { display: flex; flex-direction: column; }
+.tt { flex: 1 0 auto; display: flex; flex-direction: column; margin-top: 0.2em; }
+.tt .l { flex: 1 1 0; min-height: 1.2em; max-height: 2.4em; display: flex; white-space: pre; }
+.tt .l > span, .tt .l > a, .tt .l a > span { display: flex; align-items: center; }
+.tt .g { flex: none; width: 1ch; align-self: stretch; }
+.tt a { color: inherit; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px; background-position: 0 85%; background-repeat: no-repeat; }
+.tt a:active { background-color: var(--blue); }
 .attrib { margin-top: 0.4em; }

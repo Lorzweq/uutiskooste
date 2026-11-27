@@ -201,30 +201,25 @@
   // Suomalainen merkistö: grafiikkatilassa nämä kirjaimet ovat oikeasti mosaiikkimerkkejä
   const NATIONAL = { "é": 0x60, "ä": 0x7b, "ö": 0x7c, "å": 0x7d, "ü": 0x7e };
 
-  // Mosaiikkimerkki (2x3 pikseliä) lähimmäksi Unicode-lohkomerkiksi
-  function mosaic(ch) {
-    let code = NATIONAL[ch] ?? ch.charCodeAt(0);
-    if (code >= 0x40 && code < 0x60) return ch; // isot kirjaimet näkyvät grafiikkatilassakin kirjaimina
-    const s = (code & 0x1f) | ((code & 0x40) ? 0x20 : 0); // bitit: TL TR ML MR BL BR
-    if (!s) return " ";
-    const top = s & 0b000011, mid = s & 0b001100, bot = s & 0b110000;
-    const left = s & 0b010101, right = s & 0b101010;
-    if (!left) return "▐";
-    if (!right) return "▌";
-    if (!bot && !mid) return "▀";
-    if (!top && !mid) return "▄";
-    return "█";
+  // Mosaiikkimerkin 6 pikseliä (2x3) bittimaskiksi: TL TR ML MR BL BR. null = kirjain (blast-through).
+  function mosaicBits(ch) {
+    const code = NATIONAL[ch] ?? ch.charCodeAt(0);
+    if (code >= 0x40 && code < 0x60) return null; // isot kirjaimet näkyvät grafiikkatilassakin kirjaimina
+    return (code & 0x1f) | ((code & 0x40) ? 0x20 : 0);
   }
 
   function decodeLine(text) {
     const cells = [];
-    let fg = "White", bg = "Black", gfx = false, conceal = false, last = 0;
-    const put = (ch, isGfx) => cells.push({ ch, fg, bg, gfx: isGfx });
+    let fg = "White", bg = "Black", gfx = false, conceal = false, hold = false, lastMos = 0, last = 0;
+    const putText = (ch) => cells.push({ ch, fg, bg, mos: null });
+    const putMos = (bits) => { cells.push({ ch: " ", fg, bg, mos: bits }); lastMos = bits; };
     const plain = (s) => {
       for (const ch of s) {
-        if (conceal) put(" ", false);
-        else if (gfx) put(mosaic(ch), true);
-        else put(ch, false);
+        if (conceal) { putText(" "); continue; }
+        if (gfx) {
+          const bits = mosaicBits(ch);
+          if (bits === null) putText(ch); else putMos(bits);
+        } else putText(ch);
       }
     };
     TT_KEYWORD.lastIndex = 0;
@@ -236,20 +231,39 @@
       // "Set-at"-attribuutit vaikuttavat jo ohjausmerkin omaan ruutuun
       if (k === "BB") bg = "Black";
       if (k === "NB") bg = fg;
-      put(" ", false);
+      if (k === "Hold") hold = true;
+      // Ohjausmerkin ruutu: tyhjä, tai "hold"-tilassa edellinen mosaiikki
+      if (hold && gfx) putMos(lastMos); else putText(" ");
       // "Set-after"-attribuutit vasta seuraavasta ruudusta
       if (TT_COLORS[k]) { fg = k; gfx = false; conceal = false; }
       else if (k.startsWith("G") && TT_COLORS[k.slice(1)]) { fg = k.slice(1); gfx = true; conceal = false; }
       else if (k === "Conceal") conceal = true;
+      else if (k === "Release") hold = false;
     }
     plain(text.slice(last));
-    while (cells.length < COLS) cells.push({ ch: " ", fg, bg: "Black", gfx: false });
+    while (cells.length < COLS) cells.push({ ch: " ", fg, bg: "Black", mos: null });
     return cells.slice(0, COLS);
+  }
+
+  // Mosaiikkiruutu piirretään CSS-taustoilla: täsmälleen 2x3 pikseliä, ei fonttiriippuvuutta
+  const MOS_POS = ["0 0", "100% 0", "0 50%", "100% 50%", "0 100%", "100% 100%"];
+  function mosaicCell(c) {
+    const sp = el("span", "g");
+    if (c.bg !== "Black") sp.style.backgroundColor = TT_BG[c.bg];
+    const on = [0, 1, 2, 3, 4, 5].filter((b) => c.mos & (1 << b));
+    if (on.length) {
+      const g = "linear-gradient(" + TT_BG[c.fg] + "," + TT_BG[c.fg] + ")";
+      sp.style.backgroundImage = on.map(() => g).join(",");
+      sp.style.backgroundSize = on.map(() => "51% 34.5%").join(",");
+      sp.style.backgroundPosition = on.map((b) => MOS_POS[b]).join(",");
+      sp.style.backgroundRepeat = "no-repeat";
+    }
+    return sp;
   }
 
   function renderTTLine(cells) {
     const line = el("span", "l");
-    const str = cells.map((c) => (c.gfx ? "\u0000" : c.ch)).join("");
+    const str = cells.map((c) => (c.mos !== null ? "\u0000" : c.ch)).join("");
     // Kolminumeroiset sivunumerot tekstissä ovat linkkejä
     const links = [];
     const re = /(^|[^0-9])([1-8][0-9]{2})(?![0-9])/g;
@@ -264,9 +278,11 @@
       if (link) { parent.href = "#" + link[2]; line.append(parent); }
       let j = i;
       while (j < end) {
+        if (cells[j].mos !== null) { parent.append(mosaicCell(cells[j])); j++; continue; }
         let k = j;
-        while (k < end && cells[k].fg === cells[j].fg && cells[k].bg === cells[j].bg) k++;
-        const sp = el("span", null, cells.slice(j, k).map((c) => c.ch).join(""));
+        while (k < end && cells[k].mos === null && cells[k].fg === cells[j].fg && cells[k].bg === cells[j].bg) k++;
+        // Sitovat välilyönnit: flex-asettelu pudottaisi pelkkiä välilyöntejä sisältävät osat pois
+        const sp = el("span", null, cells.slice(j, k).map((c) => c.ch).join("").replace(/ /g, "\u00a0"));
         sp.style.color = TT_COLORS[cells[j].fg];
         if (cells[j].bg !== "Black") sp.style.backgroundColor = TT_BG[cells[j].bg];
         parent.append(sp);
@@ -297,6 +313,7 @@
   }
 
   async function renderTeletext(body, n, rid) {
+    document.body.classList.add("ttmode");
     $("banner").hidden = true;
     $("service").textContent = "YLE TEKSTI-TV";
     if (!state.config.yle) {
@@ -432,6 +449,7 @@
 
     if (isTT(n)) { renderTeletext(body, n, rid); return; }
 
+    document.body.classList.remove("ttmode");
     $("banner").hidden = false;
     $("service").textContent = "UUTISKOOSTE";
     if (!state.data) { body.append(el("p", "row dim", "Ladataan…")); return; }
