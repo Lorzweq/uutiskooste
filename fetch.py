@@ -147,6 +147,8 @@ def fetch(url: str) -> bytes:
 def load_source(src: dict) -> tuple[dict, list[dict], str | None]:
     try:
         raw = parse_feed(fetch(src["url"]))
+        if not raw:
+            raise ValueError("syötteessä ei ole juttuja (osoite palautti ehkä tavallisen sivun)")
     except Exception as exc:  # yksi rikkinäinen syöte ei kaada koko ajoa
         if not src.get("home"):
             return src, [], f"{type(exc).__name__}: {exc}"
