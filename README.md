@@ -7,8 +7,8 @@ Ylen Teksti-TV ja suomalaisten uutissivujen otsikot yhdessä tekstitv-tyylisess�
 | 100–899 | **Ylen Teksti-TV** oikeilla sivunumeroilla (100 etusivu, 201 urheilu, 400 sää jne.) |
 | 900 | Uutiskoosteen hakemisto |
 | 901 | Kaikki uutiset |
-| 902–907 | Kotimaa, ulkomaat, talous, urheilu, maakunnat, på svenska |
-| 910– | Lähteet: Yle, IS, IL, HS, MTV, Keskisuomalainen, Savon Sanomat, ESS, Svenska Yle |
+| 902–909 | Kotimaa, ulkomaat, talous, urheilu, tekniikka, maakunnat, selkouutiset ja English, på svenska |
+| 910– | Lähteet: noin 30 mediaa (Yle, HS, IS, IL, MTV, Kauppalehti, Talouselämä, Tivi, Aamulehti, Turun Sanomat, maakuntalehdet, HBL ym.) |
 | 999 | Yksityisyys: tarkistus ja asetukset |
 
 Sivunumeron voi näppäillä yläkulmaan. Värinapit: punainen edellinen sivu, vihreä seuraava, keltainen Teksti-TV, syaani uutiset. Alasivuja (esim. 1/3) vaihdetaan nuolista tai pyyhkäisemällä. Teksti-TV-sivujen sivunumerot ovat linkkejä.
@@ -74,7 +74,7 @@ python -m http.server -d site 8000
 
 ## Syötteet
 
-`feeds.json`: `feeds`-listan syötteet ja `categories`-aiheet. Saman `id`:n syötteet yhdistetään yhdeksi lähteeksi, ja `cat` lisää jutut aihesivulle. Jos syöte ei vastaa, lähde näkyy merkinnällä "(ei saatu)", ja muut toimivat normaalisti.
+`feeds.json`: `feeds`-listan syötteet ja `categories`-aiheet. Jos syötteellä on `home`-kenttä ja osoite ei toimi, skripti etsii syötteen lehden etusivulta automaattisesti ja kertoo lokissa löytyneen osoitteen. Saman `id`:n syötteet yhdistetään yhdeksi lähteeksi, ja `cat` lisää jutut aihesivulle. Jos syöte ei vastaa, lähde näkyy merkinnällä "(ei saatu)", ja muut toimivat normaalisti.
 
 ## Huomioita
 

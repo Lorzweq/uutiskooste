@@ -24,7 +24,6 @@
     {"id": "al", "name": "Aamulehti", "short": "AL", "color": "#40ff40", "cat": "maakunnat", "url": "https://www.aamulehti.fi/rss/tuoreimmat.xml"},
     {"id": "sk", "name": "Satakunnan Kansa", "short": "SK", "color": "#40ff40", "cat": "maakunnat", "url": "https://www.satakunnankansa.fi/rss/tuoreimmat.xml"},
     {"id": "il", "name": "Iltalehti", "short": "IL", "color": "#ff40ff", "url": "https://www.iltalehti.fi/rss/uutiset.xml"},
-    {"id": "us", "name": "Uusi Suomi", "short": "US", "color": "#ff40ff", "url": "https://www.uusisuomi.fi/rss.xml", "home": "https://www.uusisuomi.fi/"},
     {"id": "kl", "name": "Kauppalehti", "short": "KL", "color": "#ff40ff", "cat": "talous", "url": "https://feeds.kauppalehti.fi/rss/main"},
     {"id": "te", "name": "Talouselämä", "short": "TE", "color": "#ff40ff", "cat": "talous", "url": "https://www.talouselama.fi/rss.xml"},
     {"id": "ap", "name": "Arvopaperi", "short": "AP", "color": "#ff40ff", "cat": "talous", "url": "https://www.arvopaperi.fi/rss.xml"},
