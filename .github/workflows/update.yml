@@ -28,6 +28,13 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Maksullisuustarkistusten välimuisti säilyy ajojen välillä
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: paywall-${{ github.run_id }}
+          restore-keys: paywall-
+
       - name: Hae syötteet
         env:
           YLE_APP_ID: ${{ secrets.YLE_APP_ID }}

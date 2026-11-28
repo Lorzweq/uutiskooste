@@ -50,7 +50,7 @@ def synthetic_news() -> dict:
         items.append({
             "source": sid, "cats": ["kotimaa"] if i % 2 == 0 else [],
             "title": f"Testiotsikko {i + 1} <script>alert(1)</script>",
-            "link": f"https://uutiset.example/{sid}/{i + 1}", "desc": "Testi",
+            "link": f"https://uutiset.example/{sid}/{i + 1}", "desc": "Testi", "paid": i % 3 == 0,
             "date": (now - timedelta(minutes=17 * i)).isoformat(),
         })
     return {
@@ -217,6 +217,10 @@ def main() -> int:
         wait_until(page, "document.getElementById('pageNo').value === '901'")
         script_tags = page.evaluate("document.querySelectorAll('main script').length")
         check(script_tags == 0, "Syötteen HTML ei pääse sivulle (XSS-suoja)")
+
+        # Maksullisten merkintä
+        pay = page.eval_on_selector_all("a.news .pay", "els => els.length")
+        check(pay > 0, "Maksulliset jutut merkitty ◆-merkillä", f"{pay} merkintää")
 
         # Linkkien attribuutit
         links = page.eval_on_selector_all("a.news", "els => els.map(a => ({href: a.href, rel: a.rel, target: a.target}))")

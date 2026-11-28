@@ -33,7 +33,7 @@
   const store = {
     get(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : JSON.parse(v); } catch { return def; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-    clear() { try { localStorage.removeItem("luetut"); localStorage.removeItem("avaaFocus"); } catch {} },
+    clear() { try { localStorage.removeItem("luetut"); localStorage.removeItem("avaaFocus"); localStorage.removeItem("piilotaMaksulliset"); } catch {} },
   };
 
   const UA = navigator.userAgent;
@@ -51,6 +51,7 @@
     ttNav: null,          // Teksti-TV: { prev, next, subcount }
     read: new Set(store.get("luetut", [])),
     focus: store.get("avaaFocus", false),
+    hidePaid: store.get("piilotaMaksulliset", false),
     renderId: 0,
   };
   const ttCache = new Map();
@@ -108,7 +109,7 @@
 
   function buildPages() {
     const P = new Map();
-    const d = state.data;
+    const d = { ...state.data, items: state.data.items.filter((it) => !(state.hidePaid && it.paid)) };
     state.srcById = Object.fromEntries(d.sources.map((s) => [s.id, s]));
     state.sections = [];
 
@@ -148,7 +149,10 @@
       if (s) sp.style.color = s.color;
       a.append(sp);
     }
-    a.append(el("span", "title", it.title));
+    const title = el("span", "title");
+    if (it.paid) title.append(el("span", "pay", "◆ "));
+    title.append(document.createTextNode(it.title));
+    a.append(title);
     a.addEventListener("click", () => {
       state.read.add(it.link);
       store.set("luetut", [...state.read].slice(-500));
@@ -190,7 +194,12 @@
     for (const s of state.sections.filter((x) => x.src)) body.append(navRow(s.name + (s.failed ? " (ei saatu)" : ""), s.page, s.color));
     body.append(navRow("Yksityisyys ja tarkistus", 999));
     body.append(blank(), el("p", "row sub", "TUOREIMMAT"));
-    state.data.items.slice(0, 6).forEach((it) => body.append(newsRow(it, true)));
+    state.data.items.filter((it) => !(state.hidePaid && it.paid)).slice(0, 6).forEach((it) => body.append(newsRow(it, true)));
+    if (state.data.items.some((it) => it.paid)) {
+      body.append(blank(), el("p", "row dim small", state.hidePaid
+        ? "Maksulliset jutut piilotettu (asetus sivulla 999)."
+        : "◆ = maksullinen tai vaatii kirjautumisen"));
+    }
   }
 
   // ---------- Ylen Teksti-TV (100-899) ----------
@@ -411,6 +420,13 @@
     clr.type = "button";
     clr.onclick = () => { store.clear(); state.read.clear(); state.focus = false; render(); };
     body.append(clr);
+
+    body.append(blank(), el("p", "row sub", "MAKSULLISET JUTUT"));
+    body.append(el("p", "row small", "◆ merkitsee jutut, jotka ovat maksullisia tai vaativat kirjautumisen (esim. HS:n timantti)."));
+    const hp = el("button", "btn", state.hidePaid ? "[ Piilotettu ]  näytä" : "[ Näytetään ]  piilota");
+    hp.type = "button";
+    hp.onclick = () => { state.hidePaid = !state.hidePaid; store.set("piilotaMaksulliset", state.hidePaid); buildPages(); render(); };
+    body.append(hp);
 
     if (IN_APP) {
       const bridge = window.UutiskoosteApp;

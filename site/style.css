@@ -111,3 +111,6 @@ body.ttmode .body { display: flex; flex-direction: column; }
 .tt a { color: inherit; text-decoration: none; background-image: linear-gradient(currentColor, currentColor); background-size: 100% 1px; background-position: 0 85%; background-repeat: no-repeat; }
 .tt a:active { background-color: var(--blue); }
 .attrib { margin-top: 0.4em; }
+
+/* Maksullinen tai kirjautumisen takana */
+.pay { color: var(--yellow); }

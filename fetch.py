@@ -104,6 +104,50 @@ def discover_feed(home: str) -> str:
     raise ValueError("etusivulta ei löytynyt syötelinkkiä")
 
 
+LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
+TIER_RE = re.compile(r"<meta[^>]+(?:property|name)=[\"']article:content_tier[\"'][^>]*>", re.I)
+PAYWALL_CHECK_MAX = 250   # enintään näin monta uutta juttua tarkistetaan per ajo
+
+
+def _walk_free(obj):
+    """Etsii JSON-LD:stä isAccessibleForFree-arvon. Palauttaa True/False tai None."""
+    if isinstance(obj, dict):
+        if "isAccessibleForFree" in obj:
+            v = obj["isAccessibleForFree"]
+            return not (v is False or str(v).strip().lower() == "false")
+        for v in obj.values():
+            r = _walk_free(v)
+            if r is not None:
+                return r
+    elif isinstance(obj, list):
+        for v in obj:
+            r = _walk_free(v)
+            if r is not None:
+                return r
+    return None
+
+
+def check_paywall(url: str):
+    """Onko juttu maksullinen tai kirjautumisen takana? True/False, None = ei tiedossa.
+    Lukee vain sivun metatiedot (schema.org isAccessibleForFree, article:content_tier)."""
+    try:
+        page = fetch(url).decode("utf-8", errors="replace")
+    except Exception:
+        return None
+    for m in LDJSON_RE.finditer(page):
+        try:
+            r = _walk_free(json.loads(m.group(1).strip()))
+        except Exception:
+            continue
+        if r is not None:
+            return not r
+    for tag in TIER_RE.findall(page):
+        c = re.search(r"content=[\"']([^\"']+)", tag, re.I)
+        if c:
+            return c.group(1).strip().lower() in ("locked", "metered")
+    return None
+
+
 def parse_feed(data: bytes) -> list[dict]:
     root = parse_xml(data)
     raw = []
@@ -181,6 +225,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--feeds", default="feeds.json")
     ap.add_argument("--out", default="site/news.json")
+    ap.add_argument("--cache", default=".cache/paywall.json", help="maksullisuustarkistusten välimuisti")
+    ap.add_argument("--no-paywall-check", action="store_true")
     args = ap.parse_args()
 
     conf = json.loads(Path(args.feeds).read_text(encoding="utf-8"))
@@ -220,11 +266,38 @@ def main() -> int:
 
     # Uusimmat ensin, päiväyksettömät loppuun
     items.sort(key=lambda x: x["date"] or "", reverse=True)
+    items = items[:MAX_ITEMS]
+
+    # Maksullisuus: tarkistetaan vain uudet jutut, tulokset muistetaan välimuistissa
+    cache_path = Path(args.cache)
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except Exception:
+        cache = {}
+    if not args.no_paywall_check:
+        todo = [it["link"] for it in items if it["link"] not in cache][:PAYWALL_CHECK_MAX]
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for link, res in zip(todo, pool.map(check_paywall, todo)):
+                cache[link] = res
+        print(f"Maksullisuus tarkistettu {len(todo)} uudesta jutusta", file=sys.stderr)
+    per_src = {}
+    for it in items:
+        it["paid"] = cache.get(it["link"]) is True
+        st = per_src.setdefault(it["source"], [0, 0, 0])
+        st[0] += 1
+        st[1] += it["paid"]
+        st[2] += cache.get(it["link"]) is None
+    for sid, (n, paid, unknown) in per_src.items():
+        print(f"  {sid}: maksullisia {paid}/{n}" + (f", ei tietoa {unknown}" if unknown else ""), file=sys.stderr)
+    # Välimuistiin jätetään vain nykyiset jutut
+    keep = {it["link"] for it in items}
+    cache_path.parent.mkdir(parents=True, exist_ok=True)
+    cache_path.write_text(json.dumps({k: v for k, v in cache.items() if k in keep}), encoding="utf-8")
     out = {
         "generated": now.isoformat(),
         "categories": categories,
         "sources": list(meta.values()),
-        "items": items[:MAX_ITEMS],
+        "items": items,
     }
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
