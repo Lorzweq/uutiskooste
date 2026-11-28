@@ -1,26 +1,53 @@
 {
   "categories": [
-    { "id": "kotimaa",  "name": "Kotimaa" },
-    { "id": "ulkomaat", "name": "Ulkomaat" },
-    { "id": "talous",   "name": "Talous" },
-    { "id": "urheilu",  "name": "Urheilu" },
+    { "id": "kotimaa",   "name": "Kotimaa" },
+    { "id": "ulkomaat",  "name": "Ulkomaat" },
+    { "id": "talous",    "name": "Talous" },
+    { "id": "urheilu",   "name": "Urheilu" },
+    { "id": "tekniikka", "name": "Tekniikka" },
     { "id": "maakunnat", "name": "Maakunnat" },
-    { "id": "svenska",  "name": "På svenska" }
+    { "id": "selko",     "name": "Selkouutiset ja English" },
+    { "id": "svenska",   "name": "På svenska" }
   ],
   "feeds": [
     { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_UUTISET" },
     { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "url": "https://yle.fi/rss/uutiset/paauutiset" },
     { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "cat": "kotimaa", "url": "https://yle.fi/rss/t/18-34837/fi" },
     { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "cat": "ulkomaat", "url": "https://yle.fi/rss/t/18-34953/fi" },
+    { "id": "yle", "name": "Yle Uutiset", "short": "YLE", "color": "#00ffff", "cat": "talous", "url": "https://yle.fi/rss/t/18-19274/fi" },
     { "id": "yleur", "name": "Yle Urheilu", "short": "YLE", "color": "#00ffff", "cat": "urheilu", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_URHEILU" },
+    { "id": "yleselko", "name": "Yle Selkouutiset", "short": "SEL", "color": "#00ffff", "cat": "selko", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_SELKOUUTISET" },
+    { "id": "ylenews", "name": "Yle News", "short": "NEW", "color": "#00ffff", "cat": "selko", "url": "https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS" },
+
     { "id": "is",  "name": "Ilta-Sanomat", "short": "IS", "color": "#ff4040", "url": "https://www.is.fi/rss/tuoreimmat.xml" },
-    { "id": "is",  "name": "Ilta-Sanomat", "short": "IS", "color": "#ff4040", "cat": "talous", "url": "https://www.is.fi/rss/taloussanomat.xml" },
-    { "id": "il",  "name": "Iltalehti", "short": "IL", "color": "#ff40ff", "url": "https://www.iltalehti.fi/rss/uutiset.xml" },
+    { "id": "ts-is", "name": "Taloussanomat", "short": "TS", "color": "#ff4040", "cat": "talous", "url": "https://www.is.fi/rss/taloussanomat.xml" },
     { "id": "hs",  "name": "Helsingin Sanomat", "short": "HS", "color": "#40ff40", "url": "https://www.hs.fi/rss/tuoreimmat.xml" },
+    { "id": "al",  "name": "Aamulehti", "short": "AL", "color": "#40ff40", "cat": "maakunnat", "url": "https://www.aamulehti.fi/rss/tuoreimmat.xml" },
+    { "id": "sk",  "name": "Satakunnan Kansa", "short": "SK", "color": "#40ff40", "cat": "maakunnat", "url": "https://www.satakunnankansa.fi/rss/tuoreimmat.xml" },
+
+    { "id": "il",  "name": "Iltalehti", "short": "IL", "color": "#ff40ff", "url": "https://www.iltalehti.fi/rss/uutiset.xml" },
+    { "id": "us",  "name": "Uusi Suomi", "short": "US", "color": "#ff40ff", "url": "https://www.uusisuomi.fi/rss.xml" },
+    { "id": "kl",  "name": "Kauppalehti", "short": "KL", "color": "#ff40ff", "cat": "talous", "url": "https://feeds.kauppalehti.fi/rss/main" },
+    { "id": "te",  "name": "Talouselämä", "short": "TE", "color": "#ff40ff", "cat": "talous", "url": "https://www.talouselama.fi/rss.xml" },
+    { "id": "ap",  "name": "Arvopaperi", "short": "AP", "color": "#ff40ff", "cat": "talous", "url": "https://www.arvopaperi.fi/rss.xml" },
+    { "id": "tivi", "name": "Tivi", "short": "TIV", "color": "#ff40ff", "cat": "tekniikka", "url": "https://www.tivi.fi/rss.xml" },
+    { "id": "tt",  "name": "Tekniikka & Talous", "short": "T&T", "color": "#ff40ff", "cat": "tekniikka", "url": "https://www.tekniikkatalous.fi/rss.xml" },
+    { "id": "mb",  "name": "Mikrobitti", "short": "MB", "color": "#ff40ff", "cat": "tekniikka", "url": "https://www.mikrobitti.fi/rss.xml" },
+
     { "id": "mtv", "name": "MTV Uutiset", "short": "MTV", "color": "#ffff40", "url": "https://www.mtvuutiset.fi/api/feed/rss/uutiset_uusimmat" },
+    { "id": "iot", "name": "io-tech", "short": "IOT", "color": "#ffff40", "cat": "tekniikka", "url": "https://www.io-tech.fi/feed/" },
+    { "id": "muro", "name": "Muropaketti", "short": "MUR", "color": "#ffff40", "cat": "tekniikka", "url": "https://muropaketti.com/feed/" },
+
     { "id": "ksml", "name": "Keskisuomalainen", "short": "KSM", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ksml.fi/feed/rss" },
     { "id": "ss",  "name": "Savon Sanomat", "short": "SS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.savonsanomat.fi/feed/rss" },
     { "id": "ess", "name": "Etelä-Suomen Sanomat", "short": "ESS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ess.fi/feed/rss" },
-    { "id": "svy", "name": "Svenska Yle", "short": "SVY", "color": "#00ffff", "cat": "svenska", "url": "https://svenska.yle.fi/rss/articles/all" }
+    { "id": "kar", "name": "Karjalainen", "short": "KAR", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.karjalainen.fi/feed/rss" },
+    { "id": "lk",  "name": "Lapin Kansa", "short": "LK", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.lapinkansa.fi/feed/rss" },
+    { "id": "kal", "name": "Kaleva", "short": "KAL", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.kaleva.fi/feedit/rss/managed-listing/uutiset/" },
+    { "id": "tus", "name": "Turun Sanomat", "short": "TUS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ts.fi/rss.xml" },
+    { "id": "mt",  "name": "Maaseudun Tulevaisuus", "short": "MT", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.maaseuduntulevaisuus.fi/rss.xml" },
+
+    { "id": "svy", "name": "Svenska Yle", "short": "SVY", "color": "#00ffff", "cat": "svenska", "url": "https://svenska.yle.fi/rss/articles/all" },
+    { "id": "hbl", "name": "Hufvudstadsbladet", "short": "HBL", "color": "#00ffff", "cat": "svenska", "url": "https://www.hbl.fi/rss.xml" }
   ]
 }
