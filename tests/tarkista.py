@@ -219,8 +219,12 @@ def main() -> int:
         check(script_tags == 0, "Syötteen HTML ei pääse sivulle (XSS-suoja)")
 
         # Maksullisten merkintä
-        pay = page.eval_on_selector_all("a.news .pay", "els => els.length")
-        check(pay > 0, "Maksulliset jutut merkitty ◆-merkillä", f"{pay} merkintää")
+        paid_links = {it["link"] for it in json.loads(news.read_text(encoding="utf-8"))["items"] if it.get("paid")}
+        shown = page.eval_on_selector_all("a.news", "els => els.map(a => [a.getAttribute('href'), !!a.querySelector('.pay')])")
+        wrong = [h for h, marked in shown if marked != (h in paid_links)]
+        n_paid = sum(1 for h, _ in shown if h in paid_links)
+        check(shown and not wrong, "Maksulliset jutut merkitty ◆-merkillä, muut ei",
+              f"{n_paid}/{len(shown)} näkyvää maksullisia" + (f"; väärin: {wrong[:3]}" if wrong else ""))
 
         # Linkkien attribuutit
         links = page.eval_on_selector_all("a.news", "els => els.map(a => ({href: a.href, rel: a.rel, target: a.target}))")
