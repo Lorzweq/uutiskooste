@@ -26,7 +26,7 @@
     { "id": "sk",  "name": "Satakunnan Kansa", "short": "SK", "color": "#40ff40", "cat": "maakunnat", "url": "https://www.satakunnankansa.fi/rss/tuoreimmat.xml" },
 
     { "id": "il",  "name": "Iltalehti", "short": "IL", "color": "#ff40ff", "url": "https://www.iltalehti.fi/rss/uutiset.xml" },
-    { "id": "us",  "name": "Uusi Suomi", "short": "US", "color": "#ff40ff", "url": "https://www.uusisuomi.fi/rss.xml" },
+    { "id": "us",  "name": "Uusi Suomi", "short": "US", "color": "#ff40ff", "url": "https://www.uusisuomi.fi/rss.xml", "home": "https://www.uusisuomi.fi/" },
     { "id": "kl",  "name": "Kauppalehti", "short": "KL", "color": "#ff40ff", "cat": "talous", "url": "https://feeds.kauppalehti.fi/rss/main" },
     { "id": "te",  "name": "Talouselämä", "short": "TE", "color": "#ff40ff", "cat": "talous", "url": "https://www.talouselama.fi/rss.xml" },
     { "id": "ap",  "name": "Arvopaperi", "short": "AP", "color": "#ff40ff", "cat": "talous", "url": "https://www.arvopaperi.fi/rss.xml" },
@@ -42,10 +42,10 @@
     { "id": "ss",  "name": "Savon Sanomat", "short": "SS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.savonsanomat.fi/feed/rss" },
     { "id": "ess", "name": "Etelä-Suomen Sanomat", "short": "ESS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ess.fi/feed/rss" },
     { "id": "kar", "name": "Karjalainen", "short": "KAR", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.karjalainen.fi/feed/rss" },
-    { "id": "lk",  "name": "Lapin Kansa", "short": "LK", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.lapinkansa.fi/feed/rss" },
-    { "id": "kal", "name": "Kaleva", "short": "KAL", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.kaleva.fi/feedit/rss/managed-listing/uutiset/" },
+    { "id": "lk",  "name": "Lapin Kansa", "short": "LK", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.lapinkansa.fi/rss", "home": "https://www.lapinkansa.fi/" },
+    { "id": "kal", "name": "Kaleva", "short": "KAL", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.kaleva.fi/rss", "home": "https://www.kaleva.fi/" },
     { "id": "tus", "name": "Turun Sanomat", "short": "TUS", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.ts.fi/rss.xml" },
-    { "id": "mt",  "name": "Maaseudun Tulevaisuus", "short": "MT", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.maaseuduntulevaisuus.fi/rss.xml" },
+    { "id": "mt",  "name": "Maaseudun Tulevaisuus", "short": "MT", "color": "#ffffff", "cat": "maakunnat", "url": "https://www.mt.fi/rss", "home": "https://www.mt.fi/" },
 
     { "id": "svy", "name": "Svenska Yle", "short": "SVY", "color": "#00ffff", "cat": "svenska", "url": "https://svenska.yle.fi/rss/articles/all" },
     { "id": "hbl", "name": "Hufvudstadsbladet", "short": "HBL", "color": "#00ffff", "cat": "svenska", "url": "https://www.hbl.fi/rss.xml" }

@@ -21,12 +21,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
+from urllib.parse import urljoin
 
 USER_AGENT = "Mozilla/5.0 (compatible; Uutiskooste/1.0)"
 TIMEOUT = 15            # sekuntia per syöte
 MAX_BYTES = 5_000_000   # isompia syötteitä ei ladata
 MAX_AGE_HOURS = 48      # vanhemmat jutut pudotetaan
-MAX_ITEMS = 900         # enintään näin monta juttua sivulle
+MAX_ITEMS = 1500        # enintään näin monta juttua sivulle
 DESC_LEN = 220          # ingressin maksimipituus merkkeinä
 
 TAG_RE = re.compile(r"<[^>]+>")
@@ -78,8 +79,33 @@ def safe_link(url: str) -> str:
     return url if url.startswith(("https://", "http://")) else ""
 
 
+BAD_CTRL_RE = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
+BARE_AMP_RE = re.compile(rb"&(?!(?:[a-zA-Z][a-zA-Z0-9]*|#[0-9]+|#x[0-9a-fA-F]+);)")
+FEED_LINK_RE = re.compile(r"<link\b[^>]*>", re.I)
+
+
+def parse_xml(data: bytes):
+    """Jäsentää XML:n. Jos syöte on rikki (ohjausmerkkejä, paljaita &-merkkejä), korjataan ja yritetään uudelleen."""
+    try:
+        return ET.fromstring(data)
+    except ET.ParseError:
+        fixed = BARE_AMP_RE.sub(b"&amp;", BAD_CTRL_RE.sub(b"", data))
+        return ET.fromstring(fixed)
+
+
+def discover_feed(home: str) -> str:
+    """Etsii lehden etusivulta RSS/Atom-syötteen osoitteen (<link rel="alternate" type="application/rss+xml">)."""
+    html_text = fetch(home).decode("utf-8", errors="replace")
+    for tag in FEED_LINK_RE.findall(html_text):
+        if re.search(r"application/(rss|atom)\+xml", tag, re.I):
+            m = re.search(r'href\s*=\s*["\']([^"\']+)["\']', tag, re.I)
+            if m:
+                return urljoin(home, html.unescape(m.group(1)))
+    raise ValueError("etusivulta ei löytynyt syötelinkkiä")
+
+
 def parse_feed(data: bytes) -> list[dict]:
-    root = ET.fromstring(data)
+    root = parse_xml(data)
     raw = []
     if local(root.tag) == "feed":  # Atom
         for e in root:
@@ -122,7 +148,15 @@ def load_source(src: dict) -> tuple[dict, list[dict], str | None]:
     try:
         raw = parse_feed(fetch(src["url"]))
     except Exception as exc:  # yksi rikkinäinen syöte ei kaada koko ajoa
-        return src, [], f"{type(exc).__name__}: {exc}"
+        if not src.get("home"):
+            return src, [], f"{type(exc).__name__}: {exc}"
+        # Varasuunnitelma: etsitään syöte lehden etusivulta
+        try:
+            found = discover_feed(src["home"])
+            raw = parse_feed(fetch(found))
+            print(f"LÖYTYI {src['name']}: {found}  (päivitä feeds.json)", file=sys.stderr)
+        except Exception as exc2:
+            return src, [], f"{type(exc).__name__}: {exc}; etsintä: {type(exc2).__name__}: {exc2}"
     items = []
     for r in raw:
         link = safe_link(r["link"])
