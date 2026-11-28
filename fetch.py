@@ -106,7 +106,7 @@ def discover_feed(home: str) -> str:
 
 LDJSON_RE = re.compile(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", re.S | re.I)
 TIER_RE = re.compile(r"<meta[^>]+(?:property|name)=[\"']article:content_tier[\"'][^>]*>", re.I)
-PAYWALL_CHECK_MAX = 250   # enintään näin monta uutta juttua tarkistetaan per ajo
+PAYWALL_CHECK_MAX = 500   # enintään näin monta uutta juttua tarkistetaan per ajo
 
 
 def _walk_free(obj):
@@ -133,7 +133,7 @@ def check_paywall(url: str):
     try:
         page = fetch(url).decode("utf-8", errors="replace")
     except Exception:
-        return None
+        return "virhe"  # ei tallenneta, yritetään uudelleen seuraavalla ajolla
     for m in LDJSON_RE.finditer(page):
         try:
             r = _walk_free(json.loads(m.group(1).strip()))
@@ -277,18 +277,23 @@ def main() -> int:
     if not args.no_paywall_check:
         todo = [it["link"] for it in items if it["link"] not in cache][:PAYWALL_CHECK_MAX]
         with ThreadPoolExecutor(max_workers=8) as pool:
+            errors = 0
             for link, res in zip(todo, pool.map(check_paywall, todo)):
-                cache[link] = res
-        print(f"Maksullisuus tarkistettu {len(todo)} uudesta jutusta", file=sys.stderr)
+                if res == "virhe":
+                    errors += 1
+                else:
+                    cache[link] = res
+        print(f"Maksullisuus tarkistettu {len(todo)} uudesta jutusta ({errors} ei auennut)", file=sys.stderr)
     per_src = {}
     for it in items:
         it["paid"] = cache.get(it["link"]) is True
-        st = per_src.setdefault(it["source"], [0, 0, 0])
+        st = per_src.setdefault(it["source"], [0, 0, 0, 0])
         st[0] += 1
         st[1] += it["paid"]
-        st[2] += cache.get(it["link"]) is None
-    for sid, (n, paid, unknown) in per_src.items():
-        print(f"  {sid}: maksullisia {paid}/{n}" + (f", ei tietoa {unknown}" if unknown else ""), file=sys.stderr)
+        st[2] += it["link"] in cache and cache[it["link"]] is None
+        st[3] += it["link"] not in cache
+    for sid, (n, paid, nosig, todo_n) in per_src.items():
+        print(f"  {sid}: maksullisia {paid}/{n}, ei merkintää {nosig}, tarkistamatta {todo_n}", file=sys.stderr)
     # Välimuistiin jätetään vain nykyiset jutut
     keep = {it["link"] for it in items}
     cache_path.parent.mkdir(parents=True, exist_ok=True)
