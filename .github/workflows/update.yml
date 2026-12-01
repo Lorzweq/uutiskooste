@@ -41,10 +41,18 @@ jobs:
           YLE_APP_KEY: ${{ secrets.YLE_APP_KEY }}
         run: python fetch.py --feeds feeds.json --out site/news.json
 
+      # Runnerissa on Chrome valmiina: ei apt-latauksia, jotka voivat jumittua.
+      # Varalla Playwrightin oma Chromium, jos Chromea ei jostain syystä löydy.
       - name: Asenna testiselain
+        timeout-minutes: 5
         run: |
           pip install playwright==1.49.1
-          python -m playwright install --with-deps chromium
+          if command -v google-chrome >/dev/null; then
+            echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+            google-chrome --version
+          else
+            python -m playwright install chromium
+          fi
 
       # Jos yksikin tarkistus epäonnistuu, sivua EI julkaista
       - name: Yksityisyystarkistus
